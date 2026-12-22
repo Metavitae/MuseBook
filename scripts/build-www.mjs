@@ -1,53 +1,63 @@
-// Builds src/www.generated.ts: the MuseBook page with its fonts inlined, so
-// the app never needs the internet to show the book.
+// Builds the Moonbook page with its fonts, looks, sounds and texts inlined, so it
+// never needs the internet. buildPage() is shared by the phone app (build-www.mjs)
+// and the web app (build-web.mjs).
 import fs from "node:fs";
 const root = new URL("../", import.meta.url);
-const fontsDir = new URL("www/fonts/", root);
-let css = fs.readFileSync(new URL("fonts.css", fontsDir), "utf8");
-css = css.replace(/url\((f\d+\.woff2)\)/g, (_, f) =>
-  `url(data:font/woff2;base64,${fs.readFileSync(new URL(f, fontsDir)).toString("base64")})`);
-let html = fs.readFileSync(new URL("www/musebook.html", root), "utf8");
-if (!html.includes("/*FONTS*/")) throw new Error("font placeholder missing");
-html = html.replace("/*FONTS*/", () => css);
-// The looks: one stylesheet per look in www/looks, inlined in a fixed order.
-if (!html.includes("/*LOOKS*/")) throw new Error("looks placeholder missing");
-const looks = ["noir", "shore", "city", "celestial", "room"].map((n) => fs.readFileSync(new URL(`www/looks/${n}.css`, root), "utf8")).join("\n");
-html = html.replace("/*LOOKS*/", () => looks);
-// Textures (CC0, shrunk to small webp in www/tex) go inside the page so the
-// looks work offline. Each one is written once as a CSS variable or class.
-html = html.replace(/url\(tex\/([\w-]+\.webp)\)/g, (_, f) =>
-  `url(data:image/webp;base64,${fs.readFileSync(new URL(`www/tex/${f}`, root)).toString("base64")})`);
-if (!html.includes("<script>/*I18N*/</script>")) throw new Error("i18n placeholder missing");
-const i18n = fs.readFileSync(new URL("www/i18n.js", root), "utf8");
-html = html.replace("<script>/*I18N*/</script>", () => "<script>" + i18n + "</script>");
-// The app pads around the page for the status and nav bars already, so the
-// page's own safe-area padding would double it (a gap above the top bar).
-html = html.replace(/env\(safe-area-inset-(top|bottom),0px\)/g, "0px");
-// Sounds: CC0 recordings in www/snd, packed into sound.js as base64 (see sound.js).
-{
-  const dir = new URL("www/snd/", root), data = {};
-  for (const f of fs.readdirSync(dir)) if (f.endsWith(".ogg")) data[f.slice(0, -4)] = fs.readFileSync(new URL(f, dir)).toString("base64");
-  const snd = fs.readFileSync(new URL("www/sound.js", root), "utf8");
-  if (!snd.includes("/*SNDDATA*/{}")) throw new Error("sound data placeholder missing");
-  fs.writeFileSync(new URL("www/.sound.built.js", root), snd.replace("/*SNDDATA*/{}", () => JSON.stringify(data)));
+/** web: keep the page's own safe-area padding, and play the opening from intro.mp4 beside the page. */
+export function buildPage({ web = false } = {}) {
+  const fontsDir = new URL("www/fonts/", root);
+  let css = fs.readFileSync(new URL("fonts.css", fontsDir), "utf8");
+  css = css.replace(/url\((f\d+\.woff2)\)/g, (_, f) =>
+    `url(data:font/woff2;base64,${fs.readFileSync(new URL(f, fontsDir)).toString("base64")})`);
+  let html = fs.readFileSync(new URL("www/musebook.html", root), "utf8");
+  if (!html.includes("/*FONTS*/")) throw new Error("font placeholder missing");
+  html = html.replace("/*FONTS*/", () => css);
+  // The looks: one stylesheet per look in www/looks, inlined in a fixed order.
+  if (!html.includes("/*LOOKS*/")) throw new Error("looks placeholder missing");
+  const looks = ["noir", "shore", "city", "celestial", "room"].map((n) => fs.readFileSync(new URL(`www/looks/${n}.css`, root), "utf8")).join("\n");
+  html = html.replace("/*LOOKS*/", () => looks);
+  // Textures (CC0, shrunk to small webp in www/tex) go inside the page so the
+  // looks work offline. Each one is written once as a CSS variable or class.
+  html = html.replace(/url\(tex\/([\w-]+\.webp)\)/g, (_, f) =>
+    `url(data:image/webp;base64,${fs.readFileSync(new URL(`www/tex/${f}`, root)).toString("base64")})`);
+  if (!html.includes("<script>/*I18N*/</script>")) throw new Error("i18n placeholder missing");
+  const i18n = fs.readFileSync(new URL("www/i18n.js", root), "utf8");
+  html = html.replace("<script>/*I18N*/</script>", () => "<script>" + i18n + "</script>");
+  // The app pads around the page for the status and nav bars already, so the
+  // page's own safe-area padding would double it (a gap above the top bar).
+  if (!web) html = html.replace(/env\(safe-area-inset-(top|bottom),0px\)/g, "0px");
+  // Sounds: CC0 recordings in www/snd, packed into sound.js as base64 (see sound.js).
+  {
+    const dir = new URL("www/snd/", root), data = {};
+    for (const f of fs.readdirSync(dir)) if (f.endsWith(".ogg")) data[f.slice(0, -4)] = fs.readFileSync(new URL(f, dir)).toString("base64");
+    const snd = fs.readFileSync(new URL("www/sound.js", root), "utf8");
+    if (!snd.includes("/*SNDDATA*/{}")) throw new Error("sound data placeholder missing");
+    const soundBuilt = ( snd.replace("/*SNDDATA*/{}", () => JSON.stringify(data)));
+    fs.writeFileSync(new URL("www/.sound.built.js", root), soundBuilt);
+  }
+  // The opening's Calm still (www/intro), packed into intro.js.
+  {
+    const b64 = (f) => fs.readFileSync(new URL("www/intro/" + f, root)).toString("base64");
+    let intro = fs.readFileSync(new URL("www/intro.js", root), "utf8");
+    if (!intro.includes("/*INTROMP4*/") || !intro.includes("/*INTROSTILL*/")) throw new Error("intro placeholders missing");
+    // The phone app plays the video itself (src/Intro.tsx), so the page carries only
+    // the Calm still; leaving the 2 MB video out lets the page load faster.
+    intro = intro.replace("/*INTROMP4*/", () => (web ? "url:intro.mp4" : "")).replace("/*INTROSTILL*/", () => b64("still.webp"));
+    fs.writeFileSync(new URL("www/.intro.built.js", root), intro);
+  }
+  // Guided mode and the file makers, each its own file.
+  for (const [ph, f] of [["/*SOUND*/", ".sound.built.js"], ["/*EXPORT*/", "export.js"], ["/*GUIDED*/", "guided.js"], ["/*GUIDEDCSS*/", "guided.css"], ["/*INTRO*/", ".intro.built.js"], ["/*TESTER*/", "tester.js"]]) {
+    if (!html.includes(ph)) throw new Error(ph + " placeholder missing");
+    html = html.replace(ph, () => fs.readFileSync(new URL("www/" + f, root), "utf8"));
+  }
+  if (/https?:\/\/fonts\./.test(html)) throw new Error("page still loads fonts from the internet");
+return html;
 }
-// The opening's Calm still (www/intro), packed into intro.js.
-{
-  const b64 = (f) => fs.readFileSync(new URL("www/intro/" + f, root)).toString("base64");
-  let intro = fs.readFileSync(new URL("www/intro.js", root), "utf8");
-  if (!intro.includes("/*INTROMP4*/") || !intro.includes("/*INTROSTILL*/")) throw new Error("intro placeholders missing");
-  // The phone app plays the video itself (src/Intro.tsx), so the page carries only
-  // the Calm still; leaving the 2 MB video out lets the page load faster.
-  intro = intro.replace("/*INTROMP4*/", () => "").replace("/*INTROSTILL*/", () => b64("still.webp"));
-  fs.writeFileSync(new URL("www/.intro.built.js", root), intro);
-}
-// Guided mode and the file makers, each its own file.
-for (const [ph, f] of [["/*SOUND*/", ".sound.built.js"], ["/*EXPORT*/", "export.js"], ["/*GUIDED*/", "guided.js"], ["/*GUIDEDCSS*/", "guided.css"], ["/*INTRO*/", ".intro.built.js"], ["/*TESTER*/", "tester.js"]]) {
-  if (!html.includes(ph)) throw new Error(ph + " placeholder missing");
-  html = html.replace(ph, () => fs.readFileSync(new URL("www/" + f, root), "utf8"));
-}
-if (/https?:\/\/fonts\./.test(html)) throw new Error("page still loads fonts from the internet");
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+const html = buildPage();
 fs.writeFileSync(new URL("src/www.generated.ts", root),
   "// Generated by scripts/build-www.mjs from www/musebook.html. Don't edit.\n" +
   `export const WWW_HTML = ${JSON.stringify(html)};\n`);
 console.log("www.generated.ts:", (html.length / 1024).toFixed(0), "KB");
+}

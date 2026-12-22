@@ -23,6 +23,8 @@ function start(o){
     ended=true; waiting.splice(0).forEach(f=>{ try{ f(); }catch(e){} });
   }
   if(!el){ finish(); return; }
+  // A later page of the same open (another book, the shelf): the opening already played.
+  if(document.documentElement.classList.contains("mb-quick")){ el.hidden=true; finish(); return; }
   // In the phone app the opening is played by the app itself, before this page has
   // even loaded; just wait for it to end.
   if(window.MuseNative && MuseNative.nativeIntro){
@@ -41,7 +43,7 @@ function start(o){
   bars(WHITE, false);
   const v=document.createElement("video");
   // Straight from the packed data: the browser decodes it, no copying in script first.
-  v.playsInline=true; v.muted=!o.sound; v.preload="auto"; v.src="data:video/mp4;base64,"+MP4;
+  v.playsInline=true; v.muted=!o.sound; v.preload="auto"; v.src=MP4.indexOf("url:")===0 ? MP4.slice(4) : "data:video/mp4;base64,"+MP4; // the web app keeps the video beside the page
   v.addEventListener("ended", finish);
   v.addEventListener("error", finish);
   el.appendChild(v);

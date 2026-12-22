@@ -6,6 +6,31 @@
    answers). Originals are kept, so switching back to English works.
    ============================================================ */
 const ES = {
+  // the Moon online
+  "Optional: a smaller Moon that lives on your phone and answers when there's no internet. It's a one-time 2.6 GB download over wifi. It's slower and simpler than the online Moon.":"Opcional: una Luna más pequeña que vive en tu celular y responde cuando no hay internet. Es una descarga única de 2.6 GB con wifi. Es más lenta y sencilla que la Luna en línea.",
+  "The small Moon is on this phone and works without internet.":"La Luna pequeña está en este celular y funciona sin internet.",
+  "The small Moon is awake and works without internet.":"La Luna pequeña está despierta y funciona sin internet.",
+  "The small Moon is downloaded, but this phone can't wake it. The online Moon still works.":"La Luna pequeña está descargada, pero este celular no puede despertarla. La Luna en línea sí funciona.",
+  "Download the small Moon (2.6 GB)":"Descargar la Luna pequeña (2.6 GB)",
+  "Remove the small Moon (frees 2.6 GB)":"Quitar la Luna pequeña (libera 2.6 GB)",
+  "For writing without internet":"Para escribir sin internet",
+  "The Moon works over the internet. When you press a ✦ button, the part you ask about is sent to Cloudflare, the company that runs the AI. They don't keep it or train AI with it.":"La Luna funciona por internet. Cuando tocas un botón ✦, la parte por la que preguntas se envía a Cloudflare, la empresa que opera la IA. No la guarda ni entrena IA con ella.",
+  "✦ Read it more deeply":"✦ Léelo más a fondo",
+  "Read it more deeply":"Léelo más a fondo",
+  "The editor thinks longer before it answers. It can take a minute.":"El editor piensa más antes de responder. Puede tardar un minuto.",
+  "The Moon is reading slowly. It can take a minute…":"La Luna está leyendo con calma. Puede tardar un minuto…",
+  "Your book itself stays on this device. If you leave the Moon off, nothing is sent, and Moonlight helps with guiding questions.":"Tu libro se queda en este dispositivo. Si dejas la Luna apagada, no se envía nada, y Luz de luna te ayuda con preguntas guía.",
+  "Leave it off":"Dejarla apagada",
+  "Turn on the Moon":"Encender la Luna",
+  "Turn off the Moon":"Apagar la Luna",
+  "The Moon is off, and none of your writing is sent anywhere. When it's on and you press a ✦ button, the part you ask about goes over the internet to Cloudflare, the company that runs the AI. They don't keep it or train AI with it.":"La Luna está apagada y nada de lo que escribes se envía. Cuando está encendida y tocas un botón ✦, la parte por la que preguntas va por internet a Cloudflare, la empresa que opera la IA. No la guarda ni entrena IA con ella.",
+  "The Moon is on. It needs internet. Only when you press a ✦ button, the part you ask about goes to Cloudflare, the company that runs the AI. They don't keep it or train AI with it.":"La Luna está encendida. Necesita internet. Solo cuando tocas un botón ✦, la parte por la que preguntas va a Cloudflare, la empresa que opera la IA. No la guarda ni entrena IA con ella.",
+  "For the Moon's own ideas, turn it on in Settings ⚙.":"Para recibir las ideas de la Luna, enciéndela en Ajustes ⚙.",
+  "The Moon is on. Look for the ✦ buttons.":"La Luna está encendida. Busca los botones ✦.",
+  "You can turn on the Moon anytime in Settings ⚙.":"Puedes encender la Luna cuando quieras en Ajustes ⚙.",
+  "The Moon needs internet. Your writing is still saved here.":"La Luna necesita internet. Lo que escribes se sigue guardando aquí.",
+  "The Moon has used up today's free answers. It's back tomorrow.":"La Luna ya usó todas las respuestas gratis de hoy. Vuelve mañana.",
+  "The Moon couldn't answer right now. Try again in a moment.":"La Luna no pudo responder ahorita. Intenta otra vez en un momento.",
   // first run, splash, header, nav
   "Meet the Moon ✦":"Conoce a la Luna ✦",
   "The Moon is your writing helper. When you're stuck, it suggests ideas. It never writes your book for you.":"La Luna te ayuda a escribir. Cuando te atoras, te sugiere ideas. Nunca escribe tu libro por ti.",

@@ -64,7 +64,7 @@ export default function App() {
         const last = lastId ? await loadBook(lastId) : null;
         setIntro(introUi(last));
       }
-      await Muse.init();
+      await Muse.init(!!p.moonOnline);
       await Tester.init();
       hasDrive.current = await IntentLauncher.getApplicationIconAsync(DRIVE_APP).then(() => true, () => false);
       setBoot({ prefs: p, status: Muse.getStatus(), hasDrive: hasDrive.current });
@@ -83,7 +83,7 @@ export default function App() {
   function showPage(id: string | null, book: object | null) {
     freshTries.current = 0;
     const key = (id ?? "shelf") + ":" + ++pageSeq.current;
-    const injected = bridgeScript(book, Muse.getStatus(), !!prefs.current.firstRunSeen, Backup.getState(), hasDrive.current,
+    const injected = bridgeScript(book, Muse.getStatus(), !!prefs.current.moonOnlineSeen, Backup.getState(), hasDrive.current,
       id, id ? null : shelfData(), pageSeq.current > 1, testerInfo());
     setPages((ps) => [...ps, { key, id, source: pageSource(injected) }]);
     // If a page never reports in, show it anyway.
@@ -179,7 +179,8 @@ export default function App() {
     if (!boot) return;
     const off = Muse.onStatus((s) => Object.keys(webs.current).forEach((k) => run(`window.__mb.status(${JSON.stringify(s)})`, k)));
     // Warm Muse up shortly after start so the first request answers quickly.
-    const warm = setTimeout(() => Muse.load(), 4000);
+    // The online Moon needs no warming up; the downloaded one then wakes only if it has to step in.
+    const warm = setTimeout(() => { if (!Muse.getStatus().on) Muse.load(); }, 4000);
     // Moonbook Test: the daily report, once the Moon has had its chance to wake.
     const daily = setTimeout(() => Tester.maybeDaily(lib.current, Muse.getStatus()), 30000);
     return () => {
@@ -309,6 +310,11 @@ export default function App() {
         case "museDownload":
           reply(id, true, null);
           return Muse.download();
+        case "museOnline":
+          Muse.setOn(!!a[0]);
+          prefs.current = { ...prefs.current, moonOnline: !!a[0] };
+          await savePrefs(prefs.current);
+          return reply(id, true, null);
         case "musePause":
           await Muse.pause();
           return reply(id, true, null);
@@ -316,7 +322,7 @@ export default function App() {
           await Muse.remove();
           return reply(id, true, null);
         case "firstRunSeen":
-          prefs.current = { ...prefs.current, firstRunSeen: true };
+          prefs.current = { ...prefs.current, firstRunSeen: true, moonOnlineSeen: true };
           await savePrefs(prefs.current);
           return reply(id, true, null);
         case "theme":
@@ -324,11 +330,12 @@ export default function App() {
           pageReady(key); // the page reports its colors once it has drawn itself
           return reply(id, true, null);
         case "museAsk":
-        case "museEditor": {
-          const ask = m === "museEditor" ? Muse.askEditor : Muse.ask;
+        case "museEditor":
+        case "museDeep": {
+          const kind = m === "museAsk" ? "ask" : m === "museEditor" ? "editor" : "deep";
           const t0 = Date.now();
-          const text = await ask(String(a[0]), (t) => run(`window.__mb.stream(${id}, ${JSON.stringify(t)})`, key));
-          Tester.moonAnswered((Date.now() - t0) / 1000, !!text, m === "museEditor");
+          const text = await Muse.answer(kind, String(a[0]), (t) => run(`window.__mb.stream(${id}, ${JSON.stringify(t)})`, key));
+          Tester.moonAnswered((Date.now() - t0) / 1000, !!text, kind !== "ask");
           return reply(id, true, text);
         }
         case "testerClaim":

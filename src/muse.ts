@@ -1,8 +1,15 @@
+// The Moon. First choice when the writer turns it on: Gemma 4 26B online (moonOnline.ts, founder
+// 2026-12-21). The small Gemma below is an optional download for writing without internet.
 // Muse engine: downloads Gemma 4 E2B once (resumable), then runs it on the
 // phone. Tiers: Gemma on the graphics chip → Gemma on the processor →
 // Muse-lite (no AI, handled in the page) when the phone can't run Gemma.
 import * as FileSystem from "expo-file-system/legacy";
+import * as Network from "expo-network";
+import { fetch as streamFetch } from "expo/fetch";
+import { askOnline, MOON_SAYS, type MoonKind } from "./moonOnline";
 import { createLLM, isMemoryError, type LiteRTLMInstance } from "react-native-litert-lm";
+
+const RELAY = "https://moonbook-moon.metavitae.workers.dev/";
 
 // Pinned to one model revision so a resumed download never mixes two files.
 const MODEL_URL =
@@ -34,11 +41,14 @@ export interface MuseStatus {
   progress: number; // 0..1 while downloading/paused
   backend?: "gpu" | "cpu";
   message?: string;
+  online: true; // this app has the online Moon
+  on: boolean; // the writer turned it on
+  local: true; // and offers the small Gemma as a download
 }
 
 type Listener = (s: MuseStatus) => void;
 
-let status: MuseStatus = { state: "none", progress: 0 };
+let status: MuseStatus = { state: "none", progress: 0, online: true, on: false, local: true };
 let listeners: Listener[] = [];
 let llm: LiteRTLMInstance | null = null;
 let task: FileSystem.DownloadResumable | null = null;
@@ -68,7 +78,8 @@ async function size(uri: string) {
   return info.exists && !info.isDirectory ? info.size : 0;
 }
 
-export async function init() {
+export async function init(on: boolean) {
+  set({ on });
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => {});
   if ((await size(FINAL)) === MODEL_BYTES) set({ state: "ready", progress: 1 });
   else {
@@ -183,6 +194,27 @@ export function load(): Promise<boolean> {
     return false;
   })();
   return loadPromise;
+}
+
+export function setOn(on: boolean) {
+  set({ on, message: undefined });
+}
+
+/**
+ * Answers one request: online when the Moon is on; if that fails (no internet, today's
+ * free answers used up), the downloaded Gemma steps in. Null = the page shows Moonlight.
+ */
+export async function answer(kind: MoonKind, prompt: string, onText: (soFar: string) => void): Promise<string | null> {
+  if (status.on) {
+    const r = await askOnline(streamFetch as any, RELAY, kind, prompt, onText);
+    if ("text" in r) {
+      if (status.message) set({ message: undefined });
+      return r.text;
+    }
+    const net = await Network.getNetworkStateAsync().catch(() => null);
+    set({ message: MOON_SAYS[net?.isInternetReachable === false ? "offline" : r.fail] });
+  }
+  return kind === "ask" ? ask(prompt, onText) : askEditor(prompt, onText);
 }
 
 /**

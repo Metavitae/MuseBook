@@ -146,7 +146,7 @@ function welcome(){
     <div class="g-center">
     <div class="g-brand">Moonbook</div>
     <h1 class="g-h1">${L("Write your book","Escribe tu libro")}</h1>
-    <p class="g-lead">${L("Everything stays on your phone. Write at your pace; I'll ask small questions only when you want them.","Todo se queda en tu celular. Escribe a tu ritmo; solo te haré preguntas pequeñas cuando tú quieras.")}</p>
+    <p class="g-lead">${(window.MuseNative && MuseNative.status.online ? L("Your book is saved on this device. Write at your pace; I'll ask small questions only when you want them.","Tu libro se guarda en este dispositivo. Escribe a tu ritmo; te haré preguntas pequeñas solo cuando quieras.") : L("Everything stays on your phone. Write at your pace; I'll ask small questions only when you want them.","Todo se queda en tu celular. Escribe a tu ritmo; solo te haré preguntas pequeñas cuando tú quieras."))}</p>
     <div class="g-stack">
       <button class="act g-big" data-g="start">${L("Start a new book","Empezar un libro nuevo")}</button>
       <p class="g-sub">${L("Takes about a minute to set up. Then you write.","Toma como un minuto. Después escribes.")}</p>
@@ -498,7 +498,7 @@ function addPerson(name){
 function ring(){ if(window.SND){ SND.play("chapterDone"); SND.vibrate([18,60,18]); } }
 // Muse is offered once, after the first finished chapter, never before the first word.
 function museOfferOnce(){
-  if(!window.MuseNative || MuseNative.firstRunSeen || (MuseNative.status||{}).state!=="none") return;
+  if(!window.MuseNative || MuseNative.firstRunSeen || (MuseNative.status||{}).on) return;
   const intro=document.getElementById("museIntro"); if(intro) setTimeout(()=>{ intro.hidden=false; },1600);
 }
 const snd=name=>{ if(window.SND) SND.play(name); };

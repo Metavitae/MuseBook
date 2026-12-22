@@ -62,6 +62,7 @@ export function bridgeScript(book: any, status: MuseStatus, firstRunSeen: boolea
     get status(){ return status; },
     onStatus: function(f){ listeners.push(f); f(status); },
     download: function(){ return call("museDownload"); },
+    setOnline: function(on){ return call("museOnline", [!!on]); }, // the online Moon, on or off
     pause: function(){ return call("musePause"); },
     remove: function(){ return call("museDelete"); },
     markFirstRunSeen: function(){ this.firstRunSeen = true; return call("firstRunSeen"); },
@@ -86,8 +87,8 @@ export function bridgeScript(book: any, status: MuseStatus, firstRunSeen: boolea
     if (name === "sample") return Promise.resolve(function(prompt, opts){
       opts = opts || {};
       var s = status.state;
-      if (s !== "ready" && s !== "loading" && s !== "loaded") return Promise.resolve({text: "", lite: true});
-      return call(opts.kind === "editor" ? "museEditor" : "museAsk", [prompt], function(t){ if (opts.onText) opts.onText({text: t}); })
+      if (!status.on && s !== "ready" && s !== "loading" && s !== "loaded") return Promise.resolve({text: "", lite: true});
+      return call(opts.kind === "editor" ? "museEditor" : opts.kind === "deep" ? "museDeep" : "museAsk", [prompt], function(t){ if (opts.onText) opts.onText({text: t}); })
         .then(function(t){ return t ? {text: t} : {text: "", lite: true}; });
     });
     return Promise.resolve(null);

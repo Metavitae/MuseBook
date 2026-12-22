@@ -4,6 +4,8 @@
 // leave a half-written book.
 import * as FileSystem from "expo-file-system/legacy";
 import type { BackupState } from "./backup";
+export { summary } from "./bookText";
+import { summary } from "./bookText";
 
 // Before the bookshelf there was one book, in book.json. It is copied into the
 // shelf once and then left exactly as it was, as a spare copy.
@@ -46,14 +48,6 @@ export interface Library {
 
 const bookUri = (id: string) => BOOKS + id + ".json";
 export const newId = () => "b" + Date.now().toString(36);
-
-export function summary(book: any): Omit<ShelfBook, "id" | "backup"> {
-  const ui = book?.ui || {};
-  const c = book?.contract || {};
-  const words = (book?.scenes || []).reduce((n: number, s: any) =>
-    n + (String(s?.text || "").replace(/<[^>]*>/g, " ").match(/\S+/g) || []).length, 0);
-  return { title: String(c.title || "").trim(), author: String(c.author || "").trim(), words, updated: new Date().toISOString(), mood: ui.mood, lang: ui.lang || ui.shownLang };
-}
 
 /** The day the writer last added words, from the book itself (noon, local time). */
 function lastWrite(book: any) {
@@ -127,6 +121,8 @@ export function removeBook(id: string, title: string) {
 
 export interface Prefs {
   firstRunSeen?: boolean;
+  moonOnline?: boolean; // the writer turned the online Moon on
+  moonOnlineSeen?: boolean; // has seen "Meet the Moon" since it went online
   backup?: BackupState; // before the bookshelf: the one book's backups (moved onto the shelf)
   introUi?: { sound: boolean; calm: boolean }; // the last book's sound and Calm, so the opening needn't wait for it
   backupFolder?: { dir: string; place: string }; // the last folder picked: books without their own folder back up here

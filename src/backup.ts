@@ -10,6 +10,7 @@
 import { Directory, File } from "expo-file-system";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Tester from "./tester";
+import { sig, today, safeTitle, wrap, spanish, readable } from "./bookText";
 
 export interface BackupState {
   dir?: string; // folder the writer picked (content:// tree uri)
@@ -46,16 +47,6 @@ export function init(saved: BackupState | undefined, book: unknown,
 }
 export const getState = () => state;
 
-/** A fingerprint of what's in the book: the writing, cards and plan. Which screen
- *  is open or today's word count (ui, stats) don't make it a different book. */
-function sig(book: any) {
-  if (!book) return "";
-  const { ui, stats, ...rest } = book;
-  const text = JSON.stringify(rest);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return text.length + ":" + (h >>> 0).toString(36);
-}
 /** True when this book is exactly what the last backup holds. */
 export const unchanged = (book: unknown) => !!state.sig && sig(book) === state.sig;
 
@@ -63,65 +54,6 @@ async function update(patch: Partial<BackupState>) {
   state = { ...state, ...patch };
   notify(state);
   await persist(state);
-}
-
-// The phone's own date (toISOString is UTC: in Mexico every evening backup was dated tomorrow).
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-function safeTitle(book: any) {
-  const t = String(book?.contract?.title || "").trim() || "libro";
-  return t.replace(/[\\/:*?"<>|\n\r]+/g, "-").slice(0, 60);
-}
-/** The backup file: the book plus a small header so restore can recognise it. */
-function wrap(book: unknown) {
-  return JSON.stringify({ _musebook: { app: "Moonbook", format: 1, saved: new Date().toISOString() }, ...(book as object) }, null, 1);
-}
-
-/** The writer's language: their choice in the app, else the phone's. */
-function spanish(book: any) {
-  const l = book?.ui?.lang || book?.ui?.shownLang; // chosen in the app, else what the app shows
-  if (l) return l === "es";
-  try { return /^es/i.test(Intl.DateTimeFormat().resolvedOptions().locale); } catch { return false; }
-}
-/** The reading copy: just the book, in reading order, as plain text anyone can open.
- *  Dedication, prologue, chapters by number, epilogue; scenes in their order. */
-function readable(book: any) {
-  const es = spanish(book), c = book?.contract || {};
-  const KIND: Record<string, [string, string]> = { dedication: ["Dedication", "Dedicatoria"], prologue: ["Prologue", "Prólogo"], epilogue: ["Epilogue", "Epílogo"] };
-  const key = (s: any) => (KIND[s.kind] ? "#" + s.kind : String(s.chapter || "").trim() || "—");
-  const rank = (k: string) => (k === "#dedication" ? 0 : k === "#prologue" ? 1 : k === "#epilogue" ? 3 : 2);
-  const scenes: any[] = (book?.scenes || []).filter((s: any) => String(s.text || "").trim());
-  const keys = [...new Set(scenes.map(key))].sort((a, b) => {
-    const r = rank(a) - rank(b); if (r) return r;
-    const na = parseFloat(a), nb = parseFloat(b);
-    return !isNaN(na) && !isNaN(nb) ? na - nb : a.localeCompare(b);
-  });
-  const clean = (t: string) => String(t || "").trim().replace(/[.\s]+$/, "");
-  const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  const out: string[] = [];
-  const title = String(c.title || "").trim() || (es ? "Mi libro" : "My book");
-  out.push(title.toUpperCase());
-  if (String(c.subtitle || "").trim()) out.push(String(c.subtitle).trim());
-  if (String(c.author || "").trim()) out.push((es ? "por " : "by ") + String(c.author).trim());
-  const words = scenes.reduce((n, s) => n + (String(s.text).trim().match(/\S+/g) || []).length, 0);
-  out.push("", (es ? "Copia para leer · " : "Reading copy · ") + new Date().toLocaleDateString(es ? "es-MX" : "en-US", { day: "numeric", month: "long", year: "numeric" }) + " · " + words.toLocaleString("en-US") + (es ? " palabras" : " words"), "");
-  keys.forEach((k) => {
-    const group = scenes.filter((s) => key(s) === k);
-    const head = k[0] === "#" ? KIND[k.slice(1)][es ? 1 : 0] : (es ? "Capítulo " : "Chapter ") + k;
-    out.push("", "", head.toUpperCase(), "");
-    group.forEach((s, i) => {
-      const t = clean(s.title);
-      let text = String(s.text).trim();
-      // The writer often starts the text with the same heading ("Prólogo", "Nora."): print it once.
-      const first = text.split("\n")[0];
-      const repeats = first.length < 60 && (same(first, head) || (t && same(first, t)));
-      if (repeats) text = text.slice(first.length).trim();
-      if (t && !/^(scene|escena)\s*\d+$/i.test(t) && !same(t, head)) out.push(t, "");
-      else if (group.length > 1) out.push((es ? "Escena " : "Scene ") + (i + 1), "");
-      out.push(text.replace(/\n{3,}/g, "\n\n"), "");
-      if (i < group.length - 1) out.push("* * *", "");
-    });
-  });
-  return out.join("\n").replace(/\n{4,}/g, "\n\n\n") + "\n";
 }
 
 /** A readable name for the folder the writer picked. */

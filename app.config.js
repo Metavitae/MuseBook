@@ -1,4 +1,4 @@
-// One code, two apps. Plain build: Moonbook (the founder's own, never sends anything).
+// One code, two apps. Plain build: Moonbook (sends nothing unless the writer turns on the online Moon).
 // MB_TESTER=1: "Moonbook Test" for the Kithe VIP Circle testers (invite code, daily
 // numbers report, "Tell us what you think"). Its own app id, so the two never mix.
 // On GitHub each build numbers itself, so Android always sees a newer version.
