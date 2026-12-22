@@ -6,6 +6,10 @@
    answers). Originals are kept, so switching back to English works.
    ============================================================ */
 const ES = {
+  // a failed backup
+  "Your newest words aren't backed up.":"Tus palabras más nuevas no están respaldadas.",
+  "Choose the folder again":"Elegir la carpeta otra vez",
+  "Try again":"Intentar de nuevo",
   // the Moon online
   "Optional: a smaller Moon that lives on your phone and answers when there's no internet. It's a one-time 2.6 GB download over wifi. It's slower and simpler than the online Moon.":"Opcional: una Luna más pequeña que vive en tu celular y responde cuando no hay internet. Es una descarga única de 2.6 GB con wifi. Es más lenta y sencilla que la Luna en línea.",
   "The small Moon is on this phone and works without internet.":"La Luna pequeña está en este celular y funciona sin internet.",
@@ -441,6 +445,7 @@ function setLang(l){
   i18nNode(document.body);
   if(window.MuseNative) renderMuseCard(MuseNative.status);
   renderLangCard();
+  renderBackupUI();
 }
 function renderLangCard(){
   document.querySelectorAll("#langRow button").forEach(b=>b.classList.toggle("active", b.dataset.lang===LANG));

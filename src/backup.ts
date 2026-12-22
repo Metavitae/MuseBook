@@ -25,6 +25,7 @@ export interface BackupState {
 
 const SAFETY_DIR = FileSystem.documentDirectory + "safety/";
 const AUTO_DELAY = 5 * 60_000; // 5 minutes without writing (founder, 2026-10-29)
+const RETRY_ON_OPEN = 6_000;
 const MIN_GAP = 120_000; // at most once every 2 minutes
 
 let state: BackupState = {};
@@ -44,7 +45,12 @@ export function init(saved: BackupState | undefined, book: unknown,
   latest = book;
   persist = onPersist;
   notify = onChange;
+  // Words from last time that never reached the backup (it failed, or the app was closed first):
+  // try again now, not only after the next edit. (2026-12-21: 188 words sat unsaved for a month.)
+  if (state.dir && book && (state.last || state.failed) && !unchanged(book)) { dirty = true; schedule(RETRY_ON_OPEN); }
 }
+/** The last try failed and nothing has worked since: the writer must be told. */
+export const failing = (s: BackupState | undefined) => !!s?.failed && (!s.last || s.failed > s.last.at);
 export const getState = () => state;
 
 /** True when this book is exactly what the last backup holds. */
@@ -172,7 +178,7 @@ function schedule(delay: number) {
     if (!dirty || !state.dir || state.auto === false) return;
     const wait = MIN_GAP - sinceLast();
     if (wait > 0) return schedule(wait);
-    backupNow().catch(() => schedule(MIN_GAP)); // retry later, never bother the writer
+    backupNow().catch(() => schedule(MIN_GAP)); // retry later; meanwhile the page shows the backup warning
   }, delay);
 }
 

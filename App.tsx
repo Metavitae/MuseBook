@@ -169,7 +169,7 @@ export default function App() {
     return {
       books: [...lib.current.books]
         .sort((a, b) => b.updated.localeCompare(a.updated))
-        .map(({ backup, ...b }) => b),
+        .map(({ backup, ...b }) => ({ ...b, unsafe: Backup.failing(backup), backedUp: backup?.last?.at })),
       mood: last?.mood,
       lang: last?.lang,
     };

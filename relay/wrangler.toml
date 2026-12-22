@@ -4,8 +4,10 @@ compatibility_date = "2026-11-01"
 # Nothing the writer sends is logged.
 [observability]
 enabled = false
-[[ratelimits]]
-name = "LIMIT"
-namespace_id = "2101"
-simple = { limit = 10, period = 60 }
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
 # Secrets (never in this file): MOON_ACCOUNT, MOON_TOKEN

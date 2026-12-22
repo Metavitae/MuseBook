@@ -17,7 +17,10 @@ export function init(saved, book, key, onPersist, onChange) {
   if (timer) { clearTimeout(timer); timer = null; }
   dirty = false; state = { ...(saved || {}), auto: true }; latest = book; handleKey = key;
   persist = onPersist; notify = onChange;
+  // Words that never reached the backup last time: try again now (same as src/backup.ts).
+  if (state.dir === "folder" && book && (state.last || state.failed) && !unchanged(book)) { dirty = true; schedule(6_000); }
 }
+export const failing = (s) => !!s?.failed && (!s.last || s.failed > s.last.at);
 export const getState = () => state;
 export const unchanged = (book) => !!state.sig && sig(book) === state.sig;
 async function update(patch) { state = { ...state, ...patch }; notify(state); await persist(state); }

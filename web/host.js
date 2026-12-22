@@ -62,7 +62,7 @@ async function showShelf() {
 function shelfData() {
   const last = lib.books.find((b) => b.id === lib.last);
   return {
-    books: [...lib.books].sort((a, b) => b.updated.localeCompare(a.updated)).map(({ backup, ...b }) => b),
+    books: [...lib.books].sort((a, b) => b.updated.localeCompare(a.updated)).map(({ backup, ...b }) => ({ ...b, unsafe: Backup.failing(backup), backedUp: backup?.last?.at })),
     mood: last?.mood, lang: last?.lang,
   };
 }
