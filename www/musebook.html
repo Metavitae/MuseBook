@@ -1555,7 +1555,7 @@ function renderChapterBreakdown(){
 async function askMuse(prompt, targetEl, label, kind){
   if(!sampleApi){ return; }
   const st = window.MuseNative ? MuseNative.status.state : "loaded";
-  targetEl.innerHTML = `<div class="musebox"><span class="lbl">The Moon</span>${t(kind==="deep"?"The Moon is reading slowly. It can take a minute…":st==="loading"&&!MuseNative.status.on?"The Moon is waking up…":"The Moon is thinking…")}</div>`;
+  targetEl.innerHTML = `<div class="musebox"><span class="lbl">${t("The Moon")}</span>${t(kind==="deep"?"The Moon is reading slowly. It can take a minute…":st==="loading"&&!MuseNative.status.on?"The Moon is waking up…":"The Moon is thinking…")}</div>`;
   label = t(label);
   if(LANG==="es") prompt += "\n\nWrite your whole answer in natural Mexican Spanish.";
   // The model sometimes marks text up (**bold**, --- lines); the box shows plain words.

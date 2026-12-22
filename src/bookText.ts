@@ -18,6 +18,21 @@ export function safeTitle(book: any) {
   const t = String(book?.contract?.title || "").trim() || "libro";
   return t.replace(/[\\/:*?"<>|\n\r]+/g, "-").slice(0, 60);
 }
+/** A backup file's name. It carries the phone's name: two phones can share one Drive folder,
+ *  and with the same name one phone's book would replace the other's (found 2026-12-21). */
+export function backupName(book: any, kind: "app" | "read" | "before", device: string, stamp: string) {
+  const what = {
+    app: ["app backup, don't open", "respaldo de la app, no abrir"],
+    read: ["YOUR BOOK", "TU LIBRO"],
+    before: ["app backup before restoring, don't open", "respaldo de la app antes de restaurar, no abrir"],
+  }[kind][spanish(book) ? 1 : 0];
+  return `${safeTitle(book)} - ${what}${deviceMark(device)}${stamp}.${kind === "read" ? "txt" : "json"}`;
+}
+/** The part of the name that says which phone wrote the file: " - OnePlus 8T - ". */
+export function deviceMark(device: string) {
+  const d = String(device || "").replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 40).trim();
+  return d ? ` - ${d} - ` : " - ";
+}
 /** The backup file: the book plus a small header so restore can recognise it. */
 export function wrap(book: unknown) {
   return JSON.stringify({ _musebook: { app: "Moonbook", format: 1, saved: new Date().toISOString() }, ...(book as object) }, null, 1);

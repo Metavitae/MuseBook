@@ -9,8 +9,9 @@
 // Automatic backups only run when the book itself changed since the last one.
 import { Directory, File } from "expo-file-system";
 import * as FileSystem from "expo-file-system/legacy";
+import * as Device from "expo-device";
 import * as Tester from "./tester";
-import { sig, today, safeTitle, wrap, spanish, readable } from "./bookText";
+import { sig, today, wrap, readable, backupName, deviceMark } from "./bookText";
 
 export interface BackupState {
   dir?: string; // folder the writer picked (content:// tree uri)
@@ -27,6 +28,8 @@ const SAFETY_DIR = FileSystem.documentDirectory + "safety/";
 const AUTO_DELAY = 5 * 60_000; // 5 minutes without writing (founder, 2026-10-29)
 const RETRY_ON_OPEN = 6_000;
 const MIN_GAP = 120_000; // at most once every 2 minutes
+// What the owner calls this phone ("OnePlus 8T"), else its brand and model.
+const PHONE = Device.deviceName || [Device.brand, Device.modelName].filter(Boolean).join(" ") || "Android";
 
 let state: BackupState = {};
 let persist: (s: BackupState) => Promise<void> = async () => {};
@@ -128,20 +131,20 @@ async function runBackup(book: unknown) {
   // Two files: the one the app restores from (everything: cards, settings, looks),
   // and a clean reading copy of the book for the writer.
   // Names say who each file is for: the writer's copy to read, the app's file to restore.
-  const es = spanish(book);
   const known = (k: string) => ({ uri: state.files?.[k], name: state.names?.[k] });
-  const name = `${safeTitle(book)} - ${es ? "respaldo de la app, no abrir" : "app backup, don't open"} - ${day}.json`;
+  const name = backupName(book, "app", PHONE, day);
   const f = await writeOver(dir, name, wrap(book), "application/json", known(day));
   const files: Record<string, string> = { [day]: f.uri }, names: Record<string, string> = { [day]: name };
   try {
-    const readName = `${safeTitle(book)} - ${es ? "TU LIBRO" : "YOUR BOOK"} - ${day}.txt`;
+    const readName = backupName(book, "read", PHONE, day);
     const r = await writeOver(dir, readName, readable(book), "text/plain", known(day + "-read"));
     files[day + "-read"] = r.uri;
     names[day + "-read"] = readName;
   } catch {} // the restore file is what matters; the reading copy is a bonus
   // Renamed book or switched language today: the morning's pair had other names. Still one pair per day.
+  // Only files with this phone's name: an older one without it may be another phone's.
   for (const [k, uri] of Object.entries(state.files ?? {})) {
-    if (k.startsWith(day) && files[k] && uri !== files[k]) { try { new File(uri).delete(); } catch {} }
+    if (k.startsWith(day) && files[k] && uri !== files[k] && state.names?.[k]?.includes(deviceMark(PHONE))) { try { new File(uri).delete(); } catch {} }
   }
   // Only today's entries are needed; older days' files stay in the folder untouched.
   await update({ files, names, sig: sig(book), last: { at: new Date().toISOString(), place: state.place || "" }, failed: undefined });
@@ -233,7 +236,7 @@ export async function safetyCopy(book: unknown) {
   await FileSystem.writeAsStringAsync(SAFETY_DIR + `antes-de-restaurar-${stamp}.json`, text);
   if (state.dir) {
     try {
-      await writeVerified(new Directory(state.dir), `${safeTitle(book)} - ${spanish(book) ? "respaldo de la app antes de restaurar, no abrir" : "app backup before restoring, don't open"} - ${stamp.slice(0, 16)}.json`, text);
+      await writeVerified(new Directory(state.dir), backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
       return state.place || "";
     } catch {}
   }

@@ -1,14 +1,16 @@
 // Web backups. Same two files per day as the phone app (src/backup.ts):
-// "<title> - YOUR BOOK - <day>.txt" to read and "<title> - app backup, don't open - <day>.json" to restore.
+// "<title> - YOUR BOOK - <device> - <day>.txt" to read and "<title> - app backup, don't open - <device> - <day>.json" to restore.
 // Where they go depends on the browser:
 //  - Chrome/Edge on a computer: a folder the writer picks once; automatic backups like the phone app.
 //  - Everywhere else (iPhone, iPad, Android browsers): the share sheet (Save to Files, iCloud Drive,
 //    Google Drive…) or a download. Browsers don't let a page write there without a tap, so the
 //    backup happens when the writer taps; the page reminds them when the book changed.
-import { sig, today, safeTitle, wrap, spanish, readable } from "./bookText.js";
+import { sig, today, wrap, readable, backupName } from "./bookText.js";
 import * as Store from "./store.js";
 
 export const canFolder = typeof window.showDirectoryPicker === "function";
+// A browser can't read the computer's name, so the file says "web" and the kind of device.
+const DEVICE = "web " + (navigator.userAgentData?.platform || (navigator.userAgent.match(/iPhone|iPad|Android|CrOS|Windows|Macintosh|Linux/) || [""])[0]);
 const AUTO_DELAY = 5 * 60_000, MIN_GAP = 120_000;
 
 let state = {}, persist = async () => {}, notify = () => {}, latest = null, dirty = false, timer = null, running = null, handleKey = null;
@@ -51,10 +53,10 @@ function shareName() {
 }
 
 function files(book) {
-  const es = spanish(book), day = today();
+  const day = today();
   return [
-    new File([wrap(book)], `${safeTitle(book)} - ${es ? "respaldo de la app, no abrir" : "app backup, don't open"} - ${day}.json`, { type: "application/json" }),
-    new File([readable(book)], `${safeTitle(book)} - ${es ? "TU LIBRO" : "YOUR BOOK"} - ${day}.txt`, { type: "text/plain" }),
+    new File([wrap(book)], backupName(book, "app", DEVICE, day), { type: "application/json" }),
+    new File([readable(book)], backupName(book, "read", DEVICE, day), { type: "text/plain" }),
   ];
 }
 async function writeFile(dir, f) {
@@ -140,7 +142,7 @@ export async function safetyCopy(book) {
     try {
       const dir = await folder(true);
       if (dir) {
-        await writeFile(dir, new File([wrap(book)], `${safeTitle(book)} - ${spanish(book) ? "respaldo de la app antes de restaurar, no abrir" : "app backup before restoring, don't open"} - ${stamp.slice(0, 16)}.json`));
+        await writeFile(dir, new File([wrap(book)], backupName(book, "before", DEVICE, stamp.slice(0, 16))));
         return state.place || "";
       }
     } catch {}
