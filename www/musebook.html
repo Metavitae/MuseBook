@@ -4,6 +4,12 @@
   #intro{position:fixed; inset:0; z-index:300; background:#f2f4f4; transition:opacity .4s ease}
   #intro.out{opacity:0; pointer-events:none}
   #intro video, #intro img{width:100%; height:100%; object-fit:cover; display:block}
+  /* The film is upright (9:16). On anything wider than a phone held upright, show all of it, and let the
+     page around it follow the film from white to deep blue (intro.js). */
+  @media (min-aspect-ratio:3/5){
+    #intro video, #intro img{height:100%; width:auto; max-width:100%; aspect-ratio:9/16; margin:0 auto; object-fit:contain;
+      -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  }
 </style>
 <div id="intro" data-nosound></div>
 <script>

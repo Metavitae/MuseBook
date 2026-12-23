@@ -47,6 +47,14 @@ function start(o){
   v.addEventListener("ended", finish);
   v.addEventListener("error", finish);
   el.appendChild(v);
+  // The page around the film turns blue with it (seen on wide screens): the film's own clock decides, 3.5 to 4.3 s.
+  const mix=()=>{
+    if(over) return;
+    const u=Math.min(1,Math.max(0,(v.currentTime-3.5)/.8)), k=u*u*(3-2*u);
+    el.style.background="rgb("+[[242,15],[244,29],[244,93]].map(c=>Math.round(c[0]+(c[1]-c[0])*k)).join(",")+")";
+    if(u<1) requestAnimationFrame(mix);
+  };
+  requestAnimationFrame(mix);
   // The backdrop turns deep blue at about 3.3-4.3 s; the bars follow.
   timers.push(setTimeout(()=>{ if(!over) bars(BLUE, true); }, 3800));
   // Never let a stuck video block writing.
