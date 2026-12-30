@@ -1298,6 +1298,7 @@ function renderScenes(){
       </div>
       <div id="museStuckOut${i}"></div>
     </div>`).join("");
+  DB.scenes.forEach(s=>moonShow("stuck", s));
 }
 
 /* ============================================================
@@ -1348,6 +1349,7 @@ function renderDraft(){
       </div>
       <div class="platen"><div id="draftArea" class="editor" contenteditable="true" spellcheck="true" autocapitalize="sentences" data-ph="Start writing here."></div></div>
       <div class="btns"><button class="muse" id="museContinue" ${sampleApi?'':'hidden'}>✦ Suggest how this could continue</button><button class="muse" id="museEditor" ${sampleApi?'':'hidden'}>✦ Read this like an editor</button><button class="muse" id="museDeep" ${sampleApi&&window.MuseNative&&MuseNative.status.on?'':'hidden'}>✦ Read it more deeply</button></div>
+      <div id="museEditorOut"></div>
       <div id="museContinueOut"></div>
     </div>`;
   } else {
@@ -1392,6 +1394,7 @@ function renderDraft(){
   if(me) me.addEventListener("click",()=>museEditor(idx));
   const md=document.getElementById("museDeep");
   if(md) md.addEventListener("click",()=>museEditor(idx,true));
+  moonShow("editor", s); moonShow("cont", s);
   initEditor(idx);
   KINDS.renderBox(idx);
 }
@@ -1572,23 +1575,52 @@ function renderChapterBreakdown(){
    MUSE — AI assist (sample capability). Always opt-in, never
    writes into the manuscript — suggestions only, in their own box.
    ============================================================ */
-async function askMuse(prompt, targetEl, label, kind){
+/* The Moon's last answer of each kind is part of the book (founder, 2026-12-30): it stays in
+   sight until a new one takes its place, and travels in the backups. Logline and beat answers
+   live in DB.moon; the others in their scene (scene.moon), so they follow it when it moves.
+   Exports and the reading copy never include them. */
+const moonSlot = kind => kind==="deep" ? "editor" : kind;
+function moonEl(slot, scene){ // where this answer shows right now, or null if that page isn't open
+  if(slot==="logline") return document.getElementById("museLoglineOut");
+  if(slot==="beat") return document.getElementById("museBeatOut");
+  const i=DB.scenes.indexOf(scene); if(i<0) return null;
+  if(slot==="stuck") return document.getElementById("museStuckOut"+i);
+  return DB.ui.scene===i ? document.getElementById(slot==="editor"?"museEditorOut":"museContinueOut") : null;
+}
+function moonBox(label, text, note){
+  return `<div class="musebox"><span class="lbl">${esc(label)}</span>${esc(text)}${note?`<span class="note">${esc(note)}</span>`:""}</div>`;
+}
+function moonKept(slot, scene){
+  const m=((scene||DB).moon||{})[slot];
+  if(!m || typeof m.text!=="string" || !m.text) return "";
+  return moonBox(t(String(m.label||"The Moon")), m.text, m.at ? (LANG==="es"?"Guardado en tu libro · ":"Kept in your book · ")+backupWhen(m.at) : "");
+}
+/** Shows the kept answer; `first` (the Moon thinking, Moonlight) goes above it. */
+function moonShow(slot, scene, first){
+  const el=moonEl(slot, scene); if(el) el.innerHTML=(first||"")+moonKept(slot, scene);
+}
+async function askMuse(prompt, label, kind, scene){
   if(!sampleApi){ return; }
+  const slot=moonSlot(kind), book=DB;
   const st = window.MuseNative ? MuseNative.status.state : "loaded";
-  targetEl.innerHTML = `<div class="musebox"><span class="lbl">${t("The Moon")}</span>${t(kind==="deep"?"The Moon is reading slowly. It can take a minute…":st==="loading"&&!MuseNative.status.on?"The Moon is waking up…":"The Moon is thinking…")}</div>`;
-  label = t(label);
+  moonShow(slot, scene, moonBox(t("The Moon"), t(kind==="deep"?"The Moon is reading slowly. It can take a minute…":st==="loading"&&!MuseNative.status.on?"The Moon is waking up…":"The Moon is thinking…")));
   if(LANG==="es") prompt += "\n\nWrite your whole answer in natural Mexican Spanish.";
   // The model sometimes marks text up (**bold**, --- lines); the box shows plain words.
   const tidy = s => kind==="editor"||kind==="deep" ? s.replace(/\*\*|__/g,"").replace(/^\s*(\*{3,}|-{3,})\s*$/gm,"").replace(/\n{3,}/g,"\n\n").trim() : s;
   try{
     const res = await sampleApi(prompt, { onText:({text})=>{
-      targetEl.innerHTML = `<div class="musebox"><span class="lbl">${esc(label)}</span>${esc(tidy(text))}</div>`;
+      const el=moonEl(slot, scene); if(el) el.innerHTML = moonBox(t(label), tidy(text));
     }, modelTier:"quick", kind });
-    if(res && res.lite) return showLite(targetEl, kind);
-    targetEl.innerHTML = `<div class="musebox"><span class="lbl">${esc(label)}</span>${esc(tidy(res.text))}</div>`;
+    const text = res && !res.lite ? tidy(res.text||"") : "";
+    if(!text.trim()) return showLite(slot, scene); // no answer: the last one stays
+    if(DB!==book || (scene && !DB.scenes.includes(scene))) return; // the book was replaced or the scene deleted meanwhile
+    const home=scene||DB;
+    home.moon=Object.assign({}, home.moon, {[slot]:{label, text, at:new Date().toISOString()}});
+    save();
+    moonShow(slot, scene);
     if(window.SND) SND.play("muse");
   }catch(e){
-    showLite(targetEl, kind);
+    showLite(slot, scene);
   }
 }
 
@@ -1709,8 +1741,7 @@ function liteBeat(){
   const next=tp[Math.min(n, tp.length-1)];
   return `${next[0]}: ${next[2]}\n${t("Tip: load a structure above to see every beat.")}`;
 }
-function showLite(targetEl, kind){
-  if(kind==="deep") kind="editor";
+function showLite(kind, scene){
   const LITE_L = LANG==="es" ? LITE_ES : LITE;
   let label="Moonlight", text="";
   if(kind==="logline"){ label="Moonlight · shape your logline"; text=pickFresh("logline", LITE_L.logline,1)[0]; }
@@ -1724,7 +1755,7 @@ function showLite(targetEl, kind){
     : st==="unsupported" ? "The Moon can't run on this phone right now."
     : st==="downloading" ? "The Moon is still downloading. It will answer here when it's ready."
     : "For the Moon's own ideas, get it in Settings ⚙.";
-  targetEl.innerHTML = `<div class="musebox"><span class="lbl">${esc(t(label))}</span>${esc(text)}<span class="note">${esc(t(note))}</span></div>`;
+  moonShow(kind, scene, moonBox(t(label), text, t(note)));
 }
 
 /* ---- Muse status card, first-run sheet ---- */
@@ -1791,7 +1822,7 @@ document.getElementById("museLogline").addEventListener("click",()=>{
     `You are a concise developmental editor for ${KINDS.forMoon()}. Genre: ${DB.contract.genre||"unspecified"}. `+
     `Current logline: "${p.logline||"(none yet)"}". Current summary: "${p.summary||"(none yet)"}". Theme: "${p.theme||"(none yet)"}". `+
     `Give exactly 3 tightened one-sentence logline alternatives, numbered 1-3, each under 35 words, no preamble.`,
-    document.getElementById("museLoglineOut"), "3 tightened loglines", "logline"
+    "3 tightened loglines", "logline"
   );
 });
 document.getElementById("museBeat").addEventListener("click",()=>{
@@ -1800,7 +1831,7 @@ document.getElementById("museBeat").addEventListener("click",()=>{
   askMuse(
     `You help plan novel outlines. Logline: "${p.logline||"unspecified"}". Theme: "${p.theme||"unspecified"}". `+
     `Beats so far:\n${beatSummary}\n\nSuggest ONE next beat that logically follows. Give a short title and one sentence of what happens. No preamble.`,
-    document.getElementById("museBeatOut"), "Next beat, suggested", "beat"
+    "Next beat, suggested", "beat"
   );
 });
 document.addEventListener("click", e=>{
@@ -1811,7 +1842,7 @@ document.addEventListener("click", e=>{
     `You help unstick novelists. Story theme: "${p.theme||"unspecified"}". This scene — POV: ${s.pov||"unspecified"}, `+
     `Goal: ${s.goal||"unspecified"}, Conflict: ${s.conflict||"unspecified"}, Outcome: ${s.outcome||"unspecified"}. `+
     `Give exactly 3 short, different directions the writer could take this scene, numbered 1-3, one sentence each. No preamble.`,
-    document.getElementById("museStuckOut"+i), "3 directions to try", "stuck"
+    "3 directions to try", "stuck", s
   );
 });
 function museContinue(idx){
@@ -1822,7 +1853,7 @@ function museContinue(idx){
     `You help novelists past a blank page. Theme: "${p.theme||"unspecified"}". Scene goal: ${s.goal||"unspecified"}, conflict: ${s.conflict||"unspecified"}. `+
     `Here is the end of what they've written so far:\n"""${tail||"(nothing written yet)"}"""\n\n`+
     `Suggest ONE short possible next beat or line of action (2-3 sentences) to get them moving again. This is a suggestion only, not text to insert — make that implicit by writing it as a note, not as prose to copy verbatim. No preamble.`,
-    document.getElementById("museContinueOut"), "A way forward", "cont"
+    "A way forward", "cont", s
   );
 }
 
@@ -1832,10 +1863,10 @@ function museContinue(idx){
 const EDITOR_MAX_WORDS = 3500; // what fits the editor's 8192-token window with room for the answer
 function museEditor(idx,deep){
   flushEditor();
-  const s=DB.scenes[idx], c=DB.contract||{}, out=document.getElementById("museContinueOut");
+  const s=DB.scenes[idx], c=DB.contract||{};
   let words=(s.text||"").trim().split(/\s+/).filter(Boolean);
   if(words.length<100){
-    out.innerHTML=`<div class="musebox"><span class="lbl">${esc(t("An editor's read"))}</span>${esc(t("Write a little more first: the editor needs at least 100 words to read."))}</div>`;
+    moonShow("editor", s, moonBox(t("An editor's read"), t("Write a little more first: the editor needs at least 100 words to read.")));
     return;
   }
   const cut=words.length>EDITOR_MAX_WORDS;
@@ -1852,7 +1883,7 @@ function museEditor(idx,deep){
     `${H[2]}:\n- (3 concrete points: pacing, clarity, showing instead of telling, dialogue, repetition, punctuation)\n\n`+
     `Do NOT rewrite any sentence and do NOT give a corrected version: the writer makes every change. No preamble.\n\n`+
     `TEXT:\n${words.join(" ")}`,
-    out, "An editor's read", deep?"deep":"editor"
+    "An editor's read", deep?"deep":"editor", s
   );
 }
 
@@ -2179,7 +2210,7 @@ function hydrateForms(){
   });
 }
 function renderAll(){
-  hydrateForms(); KINDS.renderPicker(); renderContractSummary(); renderPremiseCheck(); renderBible();
+  hydrateForms(); KINDS.renderPicker(); renderContractSummary(); renderPremiseCheck(); renderBible(); moonShow("logline"); moonShow("beat");
   renderTemplateButtons(); renderBeats(); renderScenes(); renderDraft(); renderDash(); renderBackupUI();
   applyMood(DB.ui.mood || document.documentElement.getAttribute("data-mood") || "shore", false);
 }
