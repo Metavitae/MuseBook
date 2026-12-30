@@ -58,6 +58,26 @@ const LIST=[
  why:["Three choices that say three different things about the player.","Tres decisiones que dicen tres cosas distintas de quien juega."],
  miss:[["Choices that lead to the same place. If nothing changes, players notice.","Decisiones que llevan al mismo lugar. Si nada cambia, se nota."],["Long texts to read. Let the player find the story in small pieces.","Textos largos. Deja que la historia se descubra en pedazos pequeños."],["Too many branches. Let some paths meet again, or you'll never finish.","Demasiados caminos. Deja que algunos se junten otra vez, o nunca vas a terminar."]]}
 ];
+// Tips for a genre, at the end of the novel guide (founder 2026-12-30: thriller and horror first).
+// re: what the writer may have typed in the Genre box, in either language; that one starts open.
+const GENRES=[
+{id:"thriller", re:/thriller|suspens|polic[ií]a|police|crime|crimen|noir|detective/i, name:["Tips for a thriller","Consejos para suspenso"],
+ what:["The reader keeps going because time is running out.","El lector sigue porque el tiempo se acaba."],
+ tips:[["Set a clock early: a date, a train, a phone about to die.","Pon un reloj desde el principio: una fecha, un tren, un celular a punto de apagarse."],
+  ["Let the reader know something the hero doesn't. A bomb under the table is scarier when only we can see it.","Deja que el lector sepa algo que tu protagonista no sabe. Una bomba debajo de la mesa asusta más cuando solo la vemos nosotros."],
+  ["Every answer should open a worse question.","Que cada respuesta abra una pregunta peor."],
+  ["Stop the chapter just before the door opens, not after.","Corta el capítulo justo antes de que se abra la puerta, no después."],
+  ["Play fair: hide the clue in plain sight, so the ending surprises and still makes sense.","Juega limpio: esconde la pista a la vista de todos, para que el final sorprenda y aun así tenga sentido."]],
+ ex:["The message said: “Don't get on the 7:15.” Marta read it at 7:14, sitting by the window.","El mensaje decía: “No te subas al de las 7:15”. Marta lo leyó a las 7:14, sentada junto a la ventana."]},
+{id:"horror", re:/horror|terror|miedo|scary|gothic|g[oó]tic/i, name:["Tips for horror","Consejos para terror"],
+ what:["Fear lives in the waiting, not in the monster.","El miedo está en la espera, no en el monstruo."],
+ tips:[["Start with a normal, safe place. Then change one small thing.","Empieza en un lugar normal y seguro. Luego cambia una sola cosa pequeña."],
+  ["Show the monster late, and never all of it. What the reader imagines is worse.","Muestra al monstruo tarde, y nunca completo. Lo que imagina el lector es peor."],
+  ["Use sound, smell and touch before sight.","Usa el sonido, el olor y el tacto antes que la vista."],
+  ["Make us care about the person first. We're only afraid for someone who matters to us.","Haz que esa persona nos importe primero. Solo tememos por alguien que nos importa."],
+  ["Give a good reason not to leave: a child upstairs, a locked road, a promise.","Da una buena razón para no irse: una niña arriba, un camino cerrado, una promesa."]],
+ ex:["Every night Julia counted the stairs on her way up to bed. Twelve. Tonight there were thirteen.","Cada noche Julia contaba los escalones al subir a dormir. Doce. Esta noche eran trece."]}
+];
 const OTHER={id:"other", name:["Something else","Otra cosa"], sub:["A plain page with chapters. No guide.","Una página sencilla con capítulos. Sin guía."]};
 const by=id=>LIST.find(k=>k.id===id);
 
@@ -78,6 +98,8 @@ function guideHtml(k){
     <h3>${L("A small example","Un ejemplo pequeño")}</h3>
     <blockquote>${esc(p(k.ex)).replace(/\n/g,"<br>")}</blockquote><p class="k-why">${esc(p(k.why))}</p>
     <h3>${L("Common mistakes","Errores comunes")}</h3><ul>${li(k.miss)}</ul>
+    ${k.id==="fiction"?GENRES.map(g=>`<details class="k-genre" data-genre="${g.id}" ${g.re.test((DB.contract||{}).genre||"")?"open":""}><summary>${esc(p(g.name))}</summary>
+      <p class="k-what">${esc(p(g.what))}</p><ul>${li(g.tips)}</ul><blockquote>${esc(p(g.ex))}</blockquote></details>`).join(""):""}
   </div>
   <div class="k-foot"><button class="act g-big" data-k-close>${after?L("Continue","Seguir"):L("Close","Cerrar")}</button></div>`;
 }

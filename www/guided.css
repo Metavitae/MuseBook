@@ -174,3 +174,12 @@
 .k-item .btns{margin-top:12px; justify-content:space-between}
 .k-paths{margin-top:24px}
 .k-item .btns button, .g-kindrow .btns button{min-height:44px}
+/* Genre tips at the end of the novel guide: tap to open */
+.k-genre{margin-top:16px; border:1px solid var(--border); border-radius:var(--radius); padding:0 14px}
+.k-body ul + .k-genre{margin-top:28px}
+.k-genre summary{min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-family:var(--font-display); font-weight:600; font-size:16px; color:var(--text); list-style:none}
+.k-genre summary::-webkit-details-marker{display:none}
+.k-genre summary::after{content:"+"; flex:none; font-size:22px; color:var(--accent)}
+.k-genre[open] summary::after{content:"–"}
+.k-genre ul{margin:12px 0 16px}
+.k-genre blockquote{margin-bottom:16px}
