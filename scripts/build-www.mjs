@@ -2,7 +2,17 @@
 // never needs the internet. buildPage() is shared by the phone app (build-www.mjs)
 // and the web app (build-web.mjs).
 import fs from "node:fs";
+import { toQR } from "toqr";
+import { WEB_ADDRESS } from "./web-address.mjs";
 const root = new URL("../", import.meta.url);
+/** The code Apple users scan: dark on white with the full quiet border, so any camera reads it in every look. */
+function qrSvg(text) {
+  const bits = toQR(text), n = Math.sqrt(bits.length), q = 4;
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (bits[y * n + x]) d += `M${x + q} ${y + q}h1v1h-1z`;
+  const w = n + q * 2;
+  return `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges" style="display:block;width:min(100%,240px);margin:14px auto;border-radius:12px" aria-hidden="true"><rect width="${w}" height="${w}" fill="#fff"/><path d="${d}" fill="#14246b"/></svg>`;
+}
 /** web: keep the page's own safe-area padding, and play the opening from intro.mp4 beside the page. */
 export function buildPage({ web = false } = {}) {
   const fontsDir = new URL("www/fonts/", root);
@@ -23,6 +33,10 @@ export function buildPage({ web = false } = {}) {
   if (!html.includes("<script>/*I18N*/</script>")) throw new Error("i18n placeholder missing");
   const i18n = fs.readFileSync(new URL("www/i18n.js", root), "utf8");
   html = html.replace("<script>/*I18N*/</script>", () => "<script>" + i18n + "</script>");
+  // The Apple card: only in the Android app, and only once the web app has an address.
+  if (!/<!--APPLE-->[\s\S]*<!--\/APPLE-->/.test(html)) throw new Error("Apple card placeholder missing");
+  if (web || !WEB_ADDRESS) html = html.replace(/<!--APPLE-->[\s\S]*<!--\/APPLE-->\n?/, "");
+  else html = html.replace("<!--QR-->", () => qrSvg(WEB_ADDRESS)).replace("<!--WEBADDR-->", () => WEB_ADDRESS.replace(/^https:\/\/|\/$/g, ""));
   // The app pads around the page for the status and nav bars already, so the
   // page's own safe-area padding would double it (a gap above the top bar).
   if (!web) html = html.replace(/env\(safe-area-inset-(top|bottom),0px\)/g, "0px");

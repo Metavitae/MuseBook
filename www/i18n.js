@@ -125,6 +125,7 @@ const ES = {
   "Sounds and vibration":"Sonidos y vibración",
   "Typewriter keys while you type (Noir)":"Teclas de máquina de escribir al escribir (Noir)",
   "Background sound on the writing page":"Sonido de fondo en la página de escritura",
+  "On an iPhone or iPad":"En un iPhone o iPad","Moonbook also opens in the browser. Point the iPhone's camera at this code and tap the link.":"Moonbook también se abre en el navegador. Apunta la cámara del iPhone a este código y toca el enlace.",
   "Language":"Idioma","Atmosphere":"Ambiente","Pick how Moonbook feels while you write. Change it anytime.":"Elige cómo se siente Moonbook mientras escribes. Cámbialo cuando quieras.",
   "Calm Shore":"Costa tranquila","Noir":"Noir","City Vibe":"Ciudad","Celestial":"Celestial",
   "Saving":"Guardado","Everything saves automatically on this phone. To move your book to another phone, export a backup on the Dashboard and import it there.":"Todo se guarda solo en este celular. Para pasar tu libro a otro celular, exporta un respaldo en el Tablero e impórtalo allá.",
