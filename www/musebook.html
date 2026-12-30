@@ -2076,7 +2076,7 @@ document.getElementById("restoreNo").addEventListener("click", ()=>{ pendingRest
 document.getElementById("restoreYes").addEventListener("click", async ()=>{
   const d=pendingRestore; if(!d) return;
   flushEditor();
-  if(window.MuseBackup){
+  if(window.MuseBackup && !bookIsEmpty()){ // an empty new book has nothing to keep safe
     try{ await MuseBackup.safetyCopy(bookCopy()); }
     catch(e){ toast("We couldn't save a safety copy, so nothing was changed."); return; }
   }

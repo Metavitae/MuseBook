@@ -162,6 +162,8 @@ document.addEventListener("click",e=>{ if(e.target.closest("[data-k-guide]")) op
 const isGame=()=>G.bookKind()==="game";
 function idOf(s){ if(!s.id) s.id="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); return s.id; }
 const at=id=>id ? DB.scenes.findIndex(s=>s.id===id) : -1;
+/** A scene's name from a choice: whole words, never cut in the middle of one. */
+function shortName(tx){ const v=String(tx||"").trim().replace(/[.\s]+$/,""); return v.length<=60 ? v : v.slice(0,59).replace(/\s+\S*$/,"").replace(/[,;:\s]+$/,"")+"…"; }
 const has=v=>!!String(v||"").trim();
 /** Where a choice leads, in words. */
 function whereTo(c){ if(c.to==="end") return L("The game ends","El juego termina"); const i=at(c.to); return i<0 ? L("not decided yet","sin decidir") : G.placeName(i); }
@@ -213,8 +215,13 @@ document.addEventListener("change",e=>{
   const c=s.choices[+d.kt], v=e.target.value;
   if(v==="new"){
     commitEditor();
+    // This choice already has its own new scene, still empty: use that one, don't pile up copies.
+    const had=DB.scenes[at(c.to)];
+    if(had && had!==s && !words(had.text) && !(had.choices||[]).length && !(had.lines||[]).length){
+      renderBox(boxScene); return toast(L("This choice already has its new scene. Tap “Open that scene”.","Esta decisión ya tiene su escena nueva. Toca «Abrir esa escena»."));
+    }
     // It goes right after this scene, in the same quest, named after the choice.
-    const n={chapter:s.chapter||"",kind:s.kind||"",title:String(c.text||"").trim().replace(/[.\s]+$/,"").slice(0,60),pov:"",goal:"",conflict:"",outcome:"",text:"",html:"",done:false};
+    const n={chapter:s.chapter||"",kind:s.kind||"",title:shortName(c.text),pov:"",goal:"",conflict:"",outcome:"",text:"",html:"",done:false};
     c.to=idOf(n); DB.scenes.splice(boxScene+1,0,n); save(); renderScenes(); renderDash();
     if(DB.ui.mode!=="guided") renderDraft();
     toast(L("New scene added to this quest","Escena nueva agregada a esta misión"));
