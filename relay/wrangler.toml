@@ -10,4 +10,6 @@ class_name = "Counter"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Counter"]
+[vars]
+ALLOW_ORIGIN = "https://moonbook.metavitae.workers.dev"
 # Secrets (never in this file): MOON_ACCOUNT, MOON_TOKEN

@@ -59,7 +59,7 @@ function sceneName(i){
   const t=ownTitle(DB.scenes[i]); if(t) return t;
   const g=groups().find(g=>g.ids.includes(i)); return units().sub+" "+((g?g.ids.indexOf(i):0)+1);
 }
-// Where a button leads: "Chapter 1 · Mirtha" (scene named only when the part has several).
+// Where a button leads: "Chapter 1 · The letter" (scene named only when the part has several).
 function placeName(i){
   const s=DB.scenes[i]; if(!s) return "";
   const g=groups().find(g=>g.ids.includes(i)), several=g && g.ids.length>1, t=ownTitle(s);

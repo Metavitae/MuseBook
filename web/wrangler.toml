@@ -1,0 +1,11 @@
+# The web app (web/dist, from scripts/build-web.mjs) at https://moonbook.metavitae.workers.dev
+name = "moonbook"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+[observability]
+enabled = false
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/intro.mp4"]

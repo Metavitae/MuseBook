@@ -43,4 +43,6 @@ const sw = fs.readFileSync(new URL("web/sw.js", root), "utf8")
   .replace("/*FILES*/[]", JSON.stringify(["./", ...files]));
 write("sw.js", sw);
 write(".nojekyll", "");
+// Cloudflare reads this file. The free address is for trying it out, so search engines leave it alone.
+write("_headers", "/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n");
 console.log("web/dist:", files.length + 1, "files,", (html.length / 1024).toFixed(0), "KB page");
