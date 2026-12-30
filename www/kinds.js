@@ -58,7 +58,7 @@ const LIST=[
  why:["Three choices that say three different things about the player.","Tres decisiones que dicen tres cosas distintas de quien juega."],
  miss:[["Choices that lead to the same place. If nothing changes, players notice.","Decisiones que llevan al mismo lugar. Si nada cambia, se nota."],["Long texts to read. Let the player find the story in small pieces.","Textos largos. Deja que la historia se descubra en pedazos pequeños."],["Too many branches. Let some paths meet again, or you'll never finish.","Demasiados caminos. Deja que algunos se junten otra vez, o nunca vas a terminar."]]}
 ];
-// Tips for a genre, at the end of the novel guide (founder 2026-12-30: thriller and horror first).
+// Tips for a genre, at the end of the novel guide (founder 2026-12-30: thriller and horror, then romance and fantasy).
 // re: what the writer may have typed in the Genre box, in either language; that one starts open.
 const GENRES=[
 {id:"thriller", re:/thriller|suspens|polic[ií]a|police|crime|crimen|noir|detective/i, name:["Tips for a thriller","Consejos para suspenso"],
@@ -76,7 +76,23 @@ const GENRES=[
   ["Use sound, smell and touch before sight.","Usa el sonido, el olor y el tacto antes que la vista."],
   ["Make us care about the person first. We're only afraid for someone who matters to us.","Haz que esa persona nos importe primero. Solo tememos por alguien que nos importa."],
   ["Give a good reason not to leave: a child upstairs, a locked road, a promise.","Da una buena razón para no irse: una niña arriba, un camino cerrado, una promesa."]],
- ex:["Every night Julia counted the stairs on her way up to bed. Twelve. Tonight there were thirteen.","Cada noche Julia contaba los escalones al subir a dormir. Doce. Esta noche eran trece."]}
+ ex:["Every night Julia counted the stairs on her way up to bed. Twelve. Tonight there were thirteen.","Cada noche Julia contaba los escalones al subir a dormir. Doce. Esta noche eran trece."]},
+{id:"romance", re:/roman(ce|t)|rom[aá]ntic|love story|historia de amor/i, name:["Tips for romance","Consejos para romance"],
+ what:["The reader already hopes they'll end up together. What they want to know is how.","El lector ya espera que terminen juntos. Lo que quiere saber es cómo."],
+ tips:[["Give each of them a life and a wish of their own before they meet.","Dale a cada quien su propia vida y su propio deseo antes de que se conozcan."],
+  ["Find a real reason they can't be together. If one honest talk would fix it, it's too small.","Busca una razón de peso para que no puedan estar juntos. Si se arregla con una plática sincera, es muy pequeña."],
+  ["Let love show in small acts: remembering how someone takes their coffee.","Que el amor se note en cosas pequeñas: acordarse de cómo le gusta el café."],
+  ["Go slowly. A hand that almost touches another can be stronger than a kiss.","Ve despacio. Una mano que casi toca a otra puede ser más fuerte que un beso."],
+  ["Each one should change a little because of the other.","Que cada quien cambie un poco gracias a la otra persona."]],
+ ex:["He had bought two tickets, just in case. She saw the second one in his pocket and said nothing until the lights went out.","Él había comprado dos boletos, por si acaso. Ella vio el segundo en su bolsillo y no dijo nada hasta que se apagaron las luces."]},
+{id:"fantasy", re:/fantas|magic|magia|m[aá]gic|fairy|hadas|dragon|drag[oó]n/i, name:["Tips for fantasy","Consejos para fantasía"],
+ what:["The world is invented. What people feel in it has to be real.","El mundo es inventado. Lo que la gente siente en él tiene que ser real."],
+ tips:[["Give your magic a price or a limit. If it can do anything, nothing is dangerous.","Ponle a tu magia un precio o un límite. Si lo puede todo, nada es peligroso."],
+  ["Explain the world only when someone needs it, not all at the beginning.","Explica el mundo solo cuando alguien lo necesite, no todo al principio."],
+  ["Mix the strange with the everyday: what do they eat, what does it cost, who sweeps?","Mezcla lo extraño con lo de todos los días: ¿qué comen, cuánto cuesta, quién barre?"],
+  ["Keep a list of your rules and names in one place, so you don't contradict yourself.","Anota tus reglas y tus nombres en un solo lugar, para no contradecirte."],
+  ["Few invented names, and easy to say out loud.","Pocos nombres inventados, y fáciles de decir en voz alta."]],
+ ex:["The dragon charged two coins to cross the bridge. For three, it told you what was on the other side.","El dragón cobraba dos monedas por cruzar el puente. Por tres, te decía qué había del otro lado."]}
 ];
 const OTHER={id:"other", name:["Something else","Otra cosa"], sub:["A plain page with chapters. No guide.","Una página sencilla con capítulos. Sin guía."]};
 const by=id=>LIST.find(k=>k.id===id);

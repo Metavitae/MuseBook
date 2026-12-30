@@ -166,6 +166,7 @@ const ES = {
   "Pick a folder on your phone or in your cloud, like Google Drive. Moonbook saves copies there. We never see them.":"Elige una carpeta en tu celular o en tu nube, como Google Drive. Moonbook guarda ahí las copias. Nosotros nunca las vemos.",
   "In Drive, open or create a folder first (like Moonbook).":"En Drive, primero abre o crea una carpeta (por ejemplo, Moonbook).",
   "Back up when I stop writing":"Respaldar al dejar de escribir",
+  "In this browser, a backup is made only when you tap “Back up now”. Do it before you change devices.":"En este navegador, el respaldo se hace solo cuando tocas «Respaldar ahora». Hazlo antes de cambiar de dispositivo.",
   "Moonbook backs up by itself when you close it or stop writing for 5 minutes.":"Moonbook se respalda solo cuando lo cierras o dejas de escribir por 5 minutos.",
   "Restore from a backup":"Restaurar un respaldo","Send a copy":"Enviar una copia",
   "Backup saved":"Respaldo guardado",

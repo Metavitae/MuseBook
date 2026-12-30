@@ -357,7 +357,7 @@ function finish(){
         <div class="btns"><button class="act" data-g="fileShare">${L("Share","Compartir")}</button><button class="ghost" data-g="fileSave">${L("Save to phone or Drive","Guardar en el celular o Drive")}</button></div>`:""}
     </div>
     <div class="card"><h3>${L("Keep a safe copy","Guarda una copia segura")}</h3>
-      <p class="g-sub">${st.last?esc(L("Last copy: ","Última copia: ")+backupWhen(st.last.at)+" · "+(st.last.place==="phone"?L("this phone","este celular"):st.last.place)):L("You choose the place once, such as your Google Drive. After that, a copy is saved every time you stop writing.","Eliges el lugar una vez, por ejemplo tu Google Drive. Después se guarda una copia cada vez que dejas de escribir.")}</p>
+      <p class="g-sub">${st.last?esc(L("Last copy: ","Última copia: ")+backupWhen(st.last.at)+" · "+(st.last.place==="phone"?L("this phone","este celular"):st.last.place)):(tapBackups()?L("In this browser, a copy is saved only when you tap the button. Do it before you change devices.","En este navegador, la copia se guarda solo cuando tocas el botón. Hazlo antes de cambiar de dispositivo."):L("You choose the place once, such as your Google Drive. After that, a copy is saved every time you stop writing.","Eliges el lugar una vez, por ejemplo tu Google Drive. Después se guarda una copia cada vez que dejas de escribir."))}</p>
       <div class="btns"><button class="ghost" data-g="backup">${st.dir?L("Back up now","Respaldar ahora"):L("Choose where to keep it","Elegir dónde guardarla")}</button></div></div>
     <div class="g-stack g-end"><button class="ghost g-big" data-g="toPage">${L("Not yet, keep writing","Todavía no, seguir escribiendo")}</button></div>`;
 }

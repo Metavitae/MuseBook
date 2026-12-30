@@ -577,7 +577,7 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
       </div>
       <p class="hint" style="margin:8px 0 0" id="backupPlaceHint">Pick a folder on your phone or in your cloud, like Google Drive. Moonbook saves copies there. We never see them.</p>
       <p class="hint" style="margin:4px 0 0" id="backupDriveHint">In Drive, open or create a folder first (like Moonbook).</p>
-      <p class="hint" style="margin:8px 0 0">Moonbook backs up by itself when you close it or stop writing for 5 minutes.</p>
+      <p class="hint" style="margin:8px 0 0" id="backupAutoHint">Moonbook backs up by itself when you close it or stop writing for 5 minutes.</p>
       <div class="btns">
         <button class="ghost" id="restoreBtn">Restore from a backup</button>
         <button class="ghost" id="sendCopyBtn">Send a copy</button>
@@ -2024,6 +2024,9 @@ document.getElementById("backupChooseBtn").addEventListener("click", async ()=>{
   let ok=false; try{ ok=await MuseBackup.choose(); }catch(e){}
   if(ok) backupNowFlow();
 });
+// A browser on a phone or tablet can't write a backup without a tap (web/backup.js): say so.
+const tapBackups=()=>!!(window.MuseNative && MuseNative.web && typeof window.showDirectoryPicker!=="function");
+if(tapBackups()) document.getElementById("backupAutoHint").textContent="In this browser, a backup is made only when you tap “Back up now”. Do it before you change devices.";
 if(window.MuseBackup) MuseBackup.onState(renderBackupUI);
 
 // Restore: check the file, show what's in it, keep a safety copy, then replace.
