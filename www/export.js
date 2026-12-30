@@ -15,7 +15,7 @@ var MBX = (function(){
 function bookParts(include){
   const groups = {};
   DB.scenes.forEach(s=>{
-    if(!words(s.text||"")) return;
+    if(!words(s.text||"") && !KINDS.extra(s)) return;
     if(include && !include(s)) return;
     const k=partKey(s); (groups[k]=groups[k]||[]).push(s);
   });
@@ -105,7 +105,7 @@ function docx(parts){
     pt.scenes.forEach((s,si)=>{
       if(si) body+=para("SceneBreak",[{text:"* * *"}]);
       let first=true;
-      htmlBlocks(s.html).forEach(bk=>{
+      htmlBlocks(KINDS.html(s)).forEach(bk=>{
         const st= bk.tag==="h2"?"Heading2": bk.tag==="h3"?"Heading3": bk.tag==="blockquote"?"Quote": first?"FirstPara":"BodyText";
         body+=para(st,bk.runs,jc(bk.align)); if(bk.tag==="p") first=false;
       });
@@ -147,7 +147,7 @@ function epub(parts){
   files.push({name:"OEBPS/title.xhtml", data:page(m.title,`<section class="titlepage" epub:type="titlepage"><h1>${xml(m.title)}</h1>${m.subtitle?`<p class="sub">${xml(m.subtitle)}</p>`:""}${m.author?`<p class="author">${xml(m.author)}</p>`:""}</section>`)});
   items.push(`<item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="title"/>`);
   parts.forEach((pt,i)=>{
-    const body=pt.scenes.map(s=>xhtmlOf(s.html)).join('<p class="break">* * *</p>');
+    const body=pt.scenes.map(s=>xhtmlOf(KINDS.html(s))).join('<p class="break">* * *</p>');
     const head=`<h2>${xml(pt.label)}</h2>${pt.title?`<p class="ctitle">${xml(pt.title)}</p>`:""}`;
     files.push({name:`OEBPS/c${i+1}.xhtml`, data:page(pt.label,`<section epub:type="chapter">${head}${body}</section>`)});
     items.push(`<item id="c${i+1}" href="c${i+1}.xhtml" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="c${i+1}"/>`);
@@ -169,7 +169,7 @@ function epub(parts){
 /* ---------- PDF (a print-ready page) ---------- */
 function pdfHtml(parts){
   const m=bookMeta();
-  const body=parts.map(pt=>`<section class="ch"><h2>${esc(pt.label)}</h2>${pt.title?`<p class="ctitle">${esc(pt.title)}</p>`:""}${pt.scenes.map(s=>sanitizeHTML(s.html||"")).join('<p class="break">* * *</p>')}</section>`).join("");
+  const body=parts.map(pt=>`<section class="ch"><h2>${esc(pt.label)}</h2>${pt.title?`<p class="ctitle">${esc(pt.title)}</p>`:""}${pt.scenes.map(s=>sanitizeHTML(KINDS.html(s))).join('<p class="break">* * *</p>')}</section>`).join("");
   return `<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><style>
 @page{size:148mm 210mm; margin:18mm 16mm 20mm}
 body{font-family:Georgia,'Times New Roman',serif; font-size:11pt; line-height:1.5; color:#111; font-variant-numeric:lining-nums}
@@ -190,7 +190,7 @@ function md(parts){
   out+="---\n\n";
   parts.forEach(pt=>{
     out+=`## ${pt.label}${pt.title?": "+pt.title:""}\n\n`;
-    pt.scenes.forEach((s,i)=>{ if(i) out+="* * *\n\n"; const t2=htmlToMarkdown(s.html||"").trim(); if(t2) out+=t2+"\n\n"; });
+    pt.scenes.forEach((s,i)=>{ if(i) out+="* * *\n\n"; const t2=htmlToMarkdown(KINDS.html(s)).trim(); if(t2) out+=t2+"\n\n"; });
   });
   const n=parts.reduce((a,p)=>a+p.scenes.reduce((b,s)=>b+words(s.text||""),0),0);
   out += LANG==="es" ? `---\n\n_${fmt(n)} palabras · exportado el ${todayStr()} desde Moonbook_\n` : `---\n\n_${fmt(n)} words · exported ${todayStr()} from Moonbook_\n`;

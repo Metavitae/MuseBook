@@ -44,6 +44,26 @@ export function spanish(book: any) {
   if (l) return l === "es";
   try { return /^es/i.test(Intl.DateTimeFormat().resolvedOptions().locale); } catch { return false; }
 }
+/** What a big part is called, for the kinds the writer can pick (www/kinds.js). */
+function partWord(book: any, es: boolean) {
+  const W: Record<string, [string, string]> = { play: ["Act", "Acto"], screen: ["Sequence", "Secuencia"], kids: ["Page", "Página"], game: ["Quest", "Misión"] };
+  return (W[book?.contract?.kind] || ["Chapter", "Capítulo"])[es ? 1 : 0];
+}
+/** Writing for games: a scene's choices (and where each leads) and its character lines. */
+function gameLines(s: any, book: any, es: boolean): string[] {
+  if (book?.contract?.kind !== "game") return [];
+  const has = (v: any) => !!String(v || "").trim(), out: string[] = [];
+  const to = (id: string) => {
+    if (id === "end") return es ? "el juego termina" : "the game ends";
+    const x = id && (book.scenes || []).find((q: any) => q.id === id);
+    if (!x) return es ? "sin decidir" : "not decided yet";
+    return [has(x.chapter) ? partWord(book, es) + " " + x.chapter : "", String(x.title || "").trim()].filter(Boolean).join(" · ") || (es ? "otra escena" : "another scene");
+  };
+  const cs = (s.choices || []).filter((c: any) => has(c.text)), ls = (s.lines || []).filter((l: any) => has(l.text));
+  if (cs.length) out.push(es ? "Decisiones de quien juega:" : "Player choices:", ...cs.map((c: any) => `→ ${c.text.trim()} (${to(c.to)})`));
+  if (ls.length) out.push(...(cs.length ? [""] : []), es ? "Frases de personajes:" : "Character lines:", ...ls.map((l: any) => `${String(l.who || "").trim() || "?"}${has(l.when) ? ` (${l.when.trim()})` : ""}: ${l.text.trim()}`));
+  return out;
+}
 /** The reading copy: just the book, in reading order, as plain text anyone can open.
  *  Dedication, prologue, chapters by number, epilogue; scenes in their order. */
 export function readable(book: any) {
@@ -51,7 +71,7 @@ export function readable(book: any) {
   const KIND: Record<string, [string, string]> = { dedication: ["Dedication", "Dedicatoria"], prologue: ["Prologue", "Prólogo"], epilogue: ["Epilogue", "Epílogo"] };
   const key = (s: any) => (KIND[s.kind] ? "#" + s.kind : String(s.chapter || "").trim() || "—");
   const rank = (k: string) => (k === "#dedication" ? 0 : k === "#prologue" ? 1 : k === "#epilogue" ? 3 : 2);
-  const scenes: any[] = (book?.scenes || []).filter((s: any) => String(s.text || "").trim());
+  const scenes: any[] = (book?.scenes || []).filter((s: any) => String(s.text || "").trim() || gameLines(s, book, es).length);
   const keys = [...new Set(scenes.map(key))].sort((a, b) => {
     const r = rank(a) - rank(b); if (r) return r;
     const na = parseFloat(a), nb = parseFloat(b);
@@ -68,7 +88,7 @@ export function readable(book: any) {
   out.push("", (es ? "Copia para leer · " : "Reading copy · ") + new Date().toLocaleDateString(es ? "es-MX" : "en-US", { day: "numeric", month: "long", year: "numeric" }) + " · " + words.toLocaleString("en-US") + (es ? " palabras" : " words"), "");
   keys.forEach((k) => {
     const group = scenes.filter((s) => key(s) === k);
-    const head = k[0] === "#" ? KIND[k.slice(1)][es ? 1 : 0] : (es ? "Capítulo " : "Chapter ") + k;
+    const head = k[0] === "#" ? KIND[k.slice(1)][es ? 1 : 0] : partWord(book, es) + " " + k;
     out.push("", "", head.toUpperCase(), "");
     group.forEach((s, i) => {
       const t = clean(s.title);
@@ -80,6 +100,8 @@ export function readable(book: any) {
       if (t && !/^(scene|escena)\s*\d+$/i.test(t) && !same(t, head)) out.push(t, "");
       else if (group.length > 1) out.push((es ? "Escena " : "Scene ") + (i + 1), "");
       out.push(text.replace(/\n{3,}/g, "\n\n"), "");
+      const extra = gameLines(s, book, es);
+      if (extra.length) out.push(...extra, "");
       if (i < group.length - 1) out.push("* * *", "");
     });
   });

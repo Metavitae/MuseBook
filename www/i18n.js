@@ -131,7 +131,7 @@ const ES = {
   "Saving":"Guardado","Everything saves automatically on this phone. To move your book to another phone, export a backup on the Dashboard and import it there.":"Todo se guarda solo en este celular. Para pasar tu libro a otro celular, exporta un respaldo en el Tablero e impórtalo allá.",
   "saved on this phone":"guardado en este celular","saving…":"guardando…","saved on this screen only":"guardado solo en esta pantalla","starting…":"iniciando…","couldn't save — export a backup":"no se pudo guardar — exporta un respaldo",
   "Moonbook · your book, your voice. The Moon only ever suggests; it never writes your book for you.":"Moonbook · tu libro, tu voz. La Luna solo sugiere; nunca escribe tu libro por ti.",
-  "Untitled Book":"Libro sin título","Fantasy / Thriller / Memoir…":"Fantasía / Suspenso / Memorias…","YA / Adult / Middle Grade…":"Juvenil / Adultos / Infantil…",
+  "Untitled Book":"Libro sin título","Fantasy / Thriller / Romance…":"Fantasía / Suspenso / Romance…","YA / Adult / Middle Grade…":"Juvenil / Adultos / Infantil…",
   "When a disgraced mapmaker discovers the kingdom's borders are moving, she must cross a country that no longer exists to warn a king who wants her dead.":"Cuando una cartógrafa caída en desgracia descubre que las fronteras del reino se mueven, debe cruzar un país que ya no existe para advertirle a un rey que la quiere muerta.",
   "Who is the hero? What do they want? What stands in the way? What's at stake if they fail?":"¿Quién es el protagonista? ¿Qué quiere? ¿Qué se lo impide? ¿Qué pierde si fracasa?",
   "Loyalty vs. truth / Grief / Belonging":"Lealtad vs. verdad / Duelo / Pertenencia",

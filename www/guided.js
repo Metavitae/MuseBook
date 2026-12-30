@@ -30,7 +30,9 @@ const title=s=> MBX.guidedTitle(s);
 const wc=s=> words(s.text||"");
 // What kind of book this is, read from the genre the writer typed (free text, EN or ES).
 function bookKind(){
+  const k=(DB.contract||{}).kind; if(k==="other") return "fiction"; if(k) return k; // the writer's own pick (kinds.js)
   const g=(DB.contract.genre||"").toLowerCase();
+  if(/video ?game|videojuego|\brpg\b/.test(g)) return "game";
   if(/screenplay|guion|guión|script/.test(g)) return "screen";
   if(/\bplay\b|teatro|obra de teatro|dramaturg/.test(g)) return "play";
   if(/children|picture book|infantil|niñ[oa]s/.test(g)) return "kids";
@@ -42,9 +44,14 @@ function units(){
   const k=bookKind();
   if(k==="play") return {one:L("Act","Acto"), many:L("acts","actos"), sub:L("Scene","Escena")};
   if(k==="screen") return {one:L("Sequence","Secuencia"), many:L("sequences","secuencias"), sub:L("Scene","Escena")};
+  if(k==="game") return {one:L("Quest","Misión"), many:L("quests","misiones"), sub:L("Scene","Escena")};
   if(k==="kids") return {one:L("Page","Página"), many:L("pages","páginas"), sub:""};
   return {one:L("Chapter","Capítulo"), many:L("chapters","capítulos"), sub:L("Scene","Escena")};
 }
+// Its name inside a sentence, and Spanish gender ("la misión", "el capítulo").
+const one=()=>units().one.toLowerCase();
+const fem=()=>["screen","kids","game"].includes(bookKind());
+const g_=(f,m)=>fem()?f:m;
 // Parts in reading order, each with its scenes (indexes into DB.scenes).
 function groups(){
   const out=[], at={};
@@ -82,7 +89,7 @@ function newScene(o){
 }
 function addChapter(text){
   // An empty chapter that is still there gets used instead of piling up empty ones.
-  const empty=DB.scenes.findIndex(s=>!s.kind && !wc(s) && !(s.html||"").trim());
+  const empty=DB.scenes.findIndex(s=>!s.kind && !s.id && !wc(s) && !(s.html||"").trim()); // s.id: a game choice leads there, so it is spoken for
   const html= text ? "<p>"+esc(text)+"</p><p><br></p>" : "";
   let i;
   if(empty>=0 && !text){ i=empty; }
@@ -128,7 +135,7 @@ function render(){
   setRootAttrs();
   parkEditor();
   if(!isGuided() || !screen || screen==="settings"){ main.innerHTML=""; renderLayer(); return; }
-  const fn={welcome, question, chapters, done, back, finish, paste}[screen] || chapters;
+  const fn={welcome, kind, question, chapters, done, back, finish, paste}[screen] || chapters;
   if(screen==="page") renderPage(main);
   else { main.innerHTML=`<div class="g-screen g-own g-${screen}">${fn()}</div>`; wireInputs(main); }
   renderLayer();
@@ -157,16 +164,25 @@ function welcome(){
       ${window.MuseNative&&MuseNative.hasDrive?`<button class="g-link" data-g="openDrive">${L("Open Google Drive","Abrir Google Drive")}</button>`:""}
     </div></div>`;
 }
+function kind(){
+  const c=DB.contract.kind;
+  return `<div class="g-own g-top"><button class="iconbtn g-key" data-g="welcomeBack">‹ ${L("Back","Volver")}</button></div>
+    <h1 class="g-h1 g-left">${L("What are you writing?","¿Qué quieres escribir?")}</h1>
+    <p class="g-lead">${L("Each one comes with a one-page guide. You can change this later.","Cada opción trae una guía de una página. Puedes cambiarla después.")}</p>
+    <div class="g-stack g-kinds">${KINDS.LIST.concat(KINDS.OTHER).map(k=>`<button class="ghost g-choice" data-g="pickKind" data-k="${k.id}" ${k.id===c?'aria-current="true"':""}><span>${esc(KINDS.p(k.name))}</span><small>${esc(KINDS.p(k.sub))}</small></button>`).join("")}</div>`;
+}
 function question(){
+  const k=KINDS.by(bookKind());
   return `<div class="g-center">
     <h1 class="g-h1">${L("What do you want to tell?","¿Qué quieres contar?")}</h1>
     <p class="g-lead">${L("One or two sentences are enough. You can change it later. Next, you get a blank page to write on.","Con una o dos frases basta. Puedes cambiarla después. Luego tendrás una página en blanco para escribir.")}</p>
-    <textarea class="g-field" data-gi="logline" rows="4" placeholder="${esc(L("E.g.: The story of my family in Asunción.","Ej.: La historia de mi familia en Asunción."))}">${esc(DB.premise.logline||"")}</textarea>
+    <textarea class="g-field" data-gi="logline" rows="4" placeholder="${esc(KINDS.p(k.ask))}">${esc(DB.premise.logline||"")}</textarea>
     <div class="g-stack">
       <button class="act g-big" data-g="toPage">${L("Continue","Seguir")}</button>
       <button class="ghost g-big" data-g="toPage">${L("I'd rather write now","Prefiero escribir ya")}</button>
     </div></div>`;
 }
+const allParts=()=>L("All "+units().many, g_("Todas las ","Todos los ")+units().many);
 function renderPage(r){
   let i=cur();
   if(i<0){ i=addChapter(); }
@@ -175,16 +191,16 @@ function renderPage(r){
   DB.ui.draftMode="write";
   r.innerHTML=`<div class="g-screen g-page">
     <div class="g-own g-top">
-      <button class="iconbtn g-key" data-g="chapters">‹ ${L("All chapters","Todos los capítulos")}</button>
+      <button class="iconbtn g-key" data-g="chapters">‹ ${allParts()}</button>
       <div class="g-plate">${esc(bookTitle()||L("Your book","Tu libro"))}</div>
       <button class="gearbtn g-key" data-g="settings" aria-label="${L("Settings","Ajustes")}">⚙</button>
     </div>
     <div class="g-own g-head">
       <div class="g-lab">${esc(label(s))}</div>
-      <input class="g-ctitle" data-gi="ctitle" value="${esc(title(s))}" placeholder="${esc(L("Chapter title (optional)","Título del capítulo (opcional)"))}">
+      <input class="g-ctitle" data-gi="ctitle" value="${esc(title(s))}" placeholder="${esc(L(units().one+" title (optional)","Título "+g_("de la ","del ")+one()+" (opcional)"))}">
       <div class="g-status"><span id="gWords">${fmt(w)} ${L(w===1?"word":"words",w===1?"palabra":"palabras")}</span> · ${L("Saved on this phone","Guardado en este celular")}
         <button class="g-chip" data-g="idea">+ ${L("Jot an idea","Anotar una idea")}</button></div>
-      ${empty?`<p class="g-prompt">${L("Tell me the moment where everything begins.","Cuéntame el momento en que todo empieza.")}</p>`:""}
+      ${empty?`<p class="g-prompt">${KINDS.isGame()?L("What does the player see first, and what is there to do?","¿Qué se ve primero en tu juego, y qué hay que hacer?"):L("Tell me the moment where everything begins.","Cuéntame el momento en que todo empieza.")}</p>`:""}
     </div>
     <div id="gEditor"></div>
     <div class="g-own g-bottom" id="gBottom">${bottomBar(w)}</div>
@@ -196,7 +212,7 @@ function renderPage(r){
 }
 function bottomBar(w){
   return w>=50 || DB.scenes.length>1
-    ? `<button class="act g-big g-wide" data-g="done">${L("I'm done with this chapter","Terminé este capítulo")}</button>`
+    ? `<button class="act g-big g-wide" data-g="done">${L("I'm done with this "+one(),"Terminé "+g_("esta ","este ")+one())}</button>`
     : `<p class="g-hint">${L("Write a few lines. A button will appear here to show you what comes next.","Escribe unas líneas. Aquí aparecerá un botón que te dirá qué sigue.")}</p>`;
 }
 let pageStartWords=0;
@@ -235,17 +251,20 @@ function chapters(){
   return `<div class="g-own g-top">
       <button class="iconbtn g-key g-keylong" data-g="toPage">‹ ${esc(backBtn)}</button>
       <button class="gearbtn g-key" data-g="settings" aria-label="${L("Settings","Ajustes")}">⚙</button></div>
-    <h1 class="g-h1 g-left">${L("Your chapters","Tus capítulos")}</h1>
+    <h1 class="g-h1 g-left">${L("Your "+u.many,"Tus "+u.many)}</h1>
     <label class="g-lbl">${L("Book title · tap to rename","Título del libro · tócalo para cambiarlo")}</label>
     <input class="g-field g-titlefield" data-gi="booktitle" value="${esc(bookTitle())}" placeholder="${esc(L("Name your book","Ponle nombre a tu libro"))}">
     ${DB.premise.logline?`<p class="g-logline">“${esc(DB.premise.logline.slice(0,160))}”</p>`:""}
-    <p class="g-sub">${esc(countText)} · ${fmt(total)} ${L("words","palabras")}. ${L("Tap a chapter to keep writing it.","Toca un capítulo para seguir escribiéndolo.")}</p>
+    <div class="card g-kindrow"><p class="g-sub">${L("You're writing: ","Estás escribiendo: ")}<b>${esc(KINDS.name(KINDS.current()))}</b></p>
+      <div class="btns">${KINDS.current()==="other"?"":`<button class="ghost" data-g="guide">${L("Read the short guide","Leer la guía corta")}</button>`}<button class="mini" data-g="changeKind">${L("Change","Cambiar")}</button></div></div>
+    <p class="g-sub">${esc(countText)} · ${fmt(total)} ${L("words","palabras")}. ${L("Tap a "+one()+" to keep writing it.","Toca "+g_("una ","un ")+one()+" para seguir escribiéndol"+g_("a","o")+".")}</p>
     <div class="g-rowsbox">${rows}</div>
-    ${specials.length?`<p class="g-sub g-spec">${L("Add a page that goes before or after your chapters:","Agrega una página que va antes o después de tus capítulos:")}</p><div class="btns">${specials.map(([k,n])=>`<button class="ghost" data-g="special" data-k="${k}">+ ${n}</button>`).join("")}</div>`:""}
+    ${specials.length?`<p class="g-sub g-spec">${L("Add a page that goes before or after your "+u.many+":","Agrega una página que va antes o después de tus "+u.many+":")}</p><div class="btns">${specials.map(([k,n])=>`<button class="ghost" data-g="special" data-k="${k}">+ ${n}</button>`).join("")}</div>`:""}
+    ${KINDS.pathsHtml()}
     ${ideas?`<h3 class="g-h3">${L("Your ideas","Tus ideas")}</h3>${ideas}`:""}
     <div class="g-stack g-end">
-      <button class="act g-big" data-g="newChapter">${L("Write the next chapter","Escribir el siguiente capítulo")}</button>
-      <p class="g-sub">${L("Opens a blank page called ","Abre una página en blanco llamada ")}${L("Chapter ","Capítulo ")}${nextNum()}.</p>
+      <button class="act g-big" data-g="newChapter">${L("Write the next "+one(),"Escribir "+g_("la ","el ")+"siguiente "+one())}</button>
+      <p class="g-sub">${L("Opens a blank page called ","Abre una página en blanco llamada ")}${u.one} ${nextNum()}.</p>
       <button class="ghost g-big" data-g="finish">${L("I'm finished with my book","Terminé mi libro")}</button>
     </div>`;
 }
@@ -264,13 +283,13 @@ function done(){
         <g class="g-sw"><path d="M-30 104 Q 10 92 50 104 T 130 104 T 210 104 T 290 104 T 370 104 V190 H-30z" fill="url(#gbWt)"/><path d="M-30 104 Q 10 92 50 104 T 130 104 T 210 104 T 290 104 T 370 104" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="3" stroke-linecap="round"/></g></svg>
       <div class="g-stamp">${L("DONE","LISTO")}</div>
       <div class="g-lab">${esc(placeName(i))}</div>
-      <div class="g-well">${shore?L("Well done. Your chapter is in the bottle.","Bien hecho. Tu capítulo está en la botella."):L("Well done. That chapter is written.","Bien hecho. Ese capítulo está escrito.")}</div>
+      <div class="g-well">${shore?L("Well done. Your "+one()+" is in the bottle.","Bien hecho. Tu "+one()+" está en la botella."):L("Well done. That "+one()+" is written.","Bien hecho. "+g_("Esa ","Ese ")+one()+" está escrit"+g_("a","o")+".")}</div>
       <p class="g-sub">${fmt(w)} ${L("words.","palabras.")} ${esc(safe)}</p>
     </div>
     <div class="g-donesheet card">
       ${keep?`<div class="g-cap">${L("KEEP WRITING SOMETHING IN PROGRESS","SEGUIR CON ALGO EN PROGRESO")}</div><div class="g-stack">${keep}</div>`:""}
       <div class="g-cap">${L("OR START SOMETHING NEW","O EMPEZAR ALGO NUEVO")}</div>
-      <button class="act g-choice" data-g="newChapter"><span>${L("Start a new ","Empezar ")+(bookKind()==="kids"?L("page","una página nueva"):bookKind()==="play"?L("act","un acto nuevo"):bookKind()==="screen"?L("sequence","una secuencia nueva"):L("chapter","un capítulo nuevo"))}</span><small>${L("Opens a blank page called ","Abre una página en blanco llamada ")}${units().one} ${nextNum()}. ${esc(label(s))} ${L("stays as it is.","se queda como está.")}</small></button>
+      <button class="act g-choice" data-g="newChapter"><span>${L("Start a new "+one(),"Empezar "+g_("una "+one()+" nueva","un "+one()+" nuevo"))}</span><small>${L("Opens a blank page called ","Abre una página en blanco llamada ")}${units().one} ${nextNum()}. ${esc(label(s))} ${L("stays as it is.","se queda como está.")}</small></button>
       <button class="ghost g-choice" data-g="finish"><span>${L("I'm finished with my whole book","Terminé todo mi libro")}</span><small>${L("Shows how to read it, make a file and keep a safe copy.","Te muestra cómo leerlo, hacer un archivo y guardar una copia segura.")}</small></button>
       <button class="g-link" data-g="keep">${L("Not finished yet? Keep writing ","¿Aún no terminas? Seguir escribiendo ")}${esc(placeName(i))}</button>
     </div>`;
@@ -302,7 +321,7 @@ function back(){
     <div class="card g-quote">${lw?esc(lw):L("A blank page. Start whenever you're ready.","Una página en blanco. Empieza cuando quieras.")}</div>
     <div class="g-stack">
       <button class="act g-big" data-g="toPage">${L("Continue ","Seguir con ")}${esc(label(s))}</button>
-      <button class="ghost g-big" data-g="chapters">${L("See all chapters","Ver todos los capítulos")}</button>
+      <button class="ghost g-big" data-g="chapters">${L("See all "+units().many,"Ver "+g_("todas las ","todos los ")+units().many)}</button>
     </div></div>`;
 }
 function agoText(iso){
@@ -318,7 +337,7 @@ function finish(){
   const st=(window.MuseBackup&&MuseBackup.state)||{};
   const fileNames={word:"Word",pdf:"PDF",ebook:L("eBook","libro electrónico"),text:L("text","texto")};
   return `<div class="g-own g-top">
-      <button class="iconbtn g-key" data-g="chapters">‹ ${L("All chapters","Todos los capítulos")}</button>
+      <button class="iconbtn g-key" data-g="chapters">‹ ${allParts()}</button>
       <button class="gearbtn g-key" data-g="settings" aria-label="${L("Settings","Ajustes")}">⚙</button></div>
     <h1 class="g-h1 g-left">${L("Finish your book","Termina tu libro")}</h1>
     <p class="g-lead">${L("Your writing is already saved on this phone. Nothing leaves it unless you send it.","Tu texto ya está guardado en este celular. Nada sale de aquí a menos que tú lo envíes.")} ${fmt(n)} ${L(n===1?"chapter":"chapters",n===1?"capítulo":"capítulos")} · ${fmt(total)} ${L("words.","palabras.")}</p>
@@ -348,7 +367,7 @@ function readView(){
   const parts=MBX.bookParts(s=>inc||s.done);
   return `<div class="g-read g-own"><div class="g-readbar"><span>${esc(bookTitle()||L("Your book","Tu libro"))}</span><button class="ghost" data-g="readClose">${L("Close","Cerrar")}</button></div>
     <div class="g-readbody readview"><h1 class="g-readtitle">${esc(bookTitle()||L("Your book","Tu libro"))}</h1>${DB.contract.subtitle?`<p class="g-readsub">${esc(DB.contract.subtitle)}</p>`:""}
-    ${parts.map(p=>`<section class="g-readch"><h2>${esc(p.label)}</h2>${p.title?`<p class="g-readct">${esc(p.title)}</p>`:""}${p.scenes.map(s=>sanitizeHTML(s.html||"")).join('<div class="scenebreak">* * *</div>')}</section>`).join("") || `<p>${L("Nothing written yet.","Todavía no hay nada escrito.")}</p>`}</div></div>`;
+    ${parts.map(p=>`<section class="g-readch"><h2>${esc(p.label)}</h2>${p.title?`<p class="g-readct">${esc(p.title)}</p>`:""}${p.scenes.map(s=>sanitizeHTML(KINDS.html(s))).join('<div class="scenebreak">* * *</div>')}</section>`).join("") || `<p>${L("Nothing written yet.","Todavía no hay nada escrito.")}</p>`}</div></div>`;
 }
 
 /* ---------- I already have text ---------- */
@@ -393,13 +412,16 @@ const CARDS=[
 // a dedication, prologue or epilogue. The example is a hint in the empty box only.
 function nextCard(s){ const c=CARDS[0]; return !s.kind && !(s[c.f]||"").trim() && !((s.cardsSkipped||[]).includes(c.f)) ? c : null; }
 function centerCard(){
-  const u=units().one.toLowerCase(), est=/secuencia|página/.test(u)?"esta":"este";
+  const u=units().one.toLowerCase(), est=g_("esta","este");
   if(bookKind()==="memoir") return {h:L("Who are you remembering in this "+u+"?","¿A quién recuerdas en "+est+" "+u+"?"),
     ex:L("E.g.: My grandmother Rosa, the summer she taught me to cook.","Ej.: Mi abuela Rosa, el verano en que me enseñó a cocinar."),
     why:L("Writing their name down helps you stay close to them while you write.","Escribir su nombre te ayuda a quedarte cerca de esa persona mientras escribes.")};
+  if(KINDS.isGame()) return {h:L("Who does the player meet in this quest?","¿Qué personaje aparece en esta misión?"),
+    ex:L("E.g.: Bruno, a guard who falls asleep.","Ej.: Bruno, un guardia que se queda dormido."),
+    why:L("A quest is easier to remember when it belongs to someone.","Una misión se recuerda mejor cuando es de alguien.")};
   return {h:L("Who is at the center of this "+u+"?","¿Quién está en el centro de "+est+" "+u+"?"),
     ex:L("E.g.: Ana, a girl late for school.","Ej.: Ana, una muchacha que llega tarde a la escuela."),
-    why:L("Every chapter works better when it moves around one person.","Todo capítulo funciona mejor cuando gira alrededor de una persona.")};
+    why:L("Every "+u+" works better when it moves around one person.","Tod"+g_("a","o")+" "+u+" funciona mejor cuando gira alrededor de una persona.")};
 }
 function sheetHtml(){
   const s=DB.scenes[cur()]||{};
@@ -445,7 +467,10 @@ function wireInputs(r){
 async function act(a, el){
   const i=cur(), s=DB.scenes[i];
   switch(a){
-    case "start": DB.ui.gStarted=true; save(); return show("question");
+    case "start": DB.ui.gStarted=true; save(); return show("kind");
+    case "changeKind": return show("kind");
+    case "guide": return KINDS.open(bookKind());
+    case "pickKind": return KINDS.pick(el.dataset.k, ()=>{ KINDS.renderPicker(); show(DB.scenes.length?"chapters":"question"); });
     case "paste": pasteParts=null; pasteText=""; return show("paste");
     case "welcomeBack": return show(DB.scenes.length?"chapters":"welcome");
     case "toPage": DB.ui.gStarted=true; save(); return show("page");
@@ -677,5 +702,5 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#gBackFromSettings")) show(cur()>=0?"page":"chapters");
 });
 
-return { init, show, render, onType, setMode, renderModeCard, holdMuseIntro, detectParts, importText, get screen(){ return screen; } };
+return { bookKind, units, groups, ordered, placeName, init, show, render, onType, setMode, renderModeCard, holdMuseIntro, detectParts, importText, get screen(){ return screen; } };
 })();

@@ -147,3 +147,30 @@
 
 /* "Bring your text": file first, paste second */
 .g-or{margin:14px 0 6px}
+
+/* What are you writing: the list, the row on "Your chapters", the guide (www/kinds.js) */
+.g-kinds{gap:12px; margin-top:20px}
+.g-choice[aria-current="true"]{outline:2px solid var(--accent); outline-offset:2px}
+.g-kindrow{margin-top:16px}
+.g-kindrow .g-sub{margin:0 0 10px}
+.g-kindrow .btns{margin-top:0}
+.tipsheet .k-guide{display:flex; flex-direction:column; padding:0 !important; overflow:hidden !important}
+.k-body{flex:1; min-height:0; overflow:auto; padding:22px 20px 12px; outline:0; overscroll-behavior:contain}
+.k-body h2{margin:0 0 10px}
+.k-body h3{margin:24px 0 8px; font-size:16px}
+.k-body p, .k-body li{font-size:16px; line-height:1.55; color:var(--text)}
+.k-body p{margin:0}
+.k-body ol, .k-body ul{margin:0; padding-inline-start:22px}
+.k-body li+li{margin-top:8px}
+.k-body blockquote{margin:0 0 10px; padding-inline-start:14px; border-inline-start:3px solid var(--accent); font-style:italic; font-size:17px; line-height:1.55}
+.k-body .k-why{font-size:14px; color:var(--muted)}
+.k-foot{flex:none; padding:12px 20px 16px; border-top:1px solid var(--border)}
+/* Writing for games: choices and character lines under the page */
+#gameBox{margin-top:28px; padding-top:20px; border-top:1px solid var(--border)}
+#gameBox h3{margin:0 0 4px; font-family:var(--font-display)}
+#gameBox .btns+h3{margin-top:32px}
+.k-item{margin:14px 0; padding:4px 14px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text)}
+.k-item select, .k-item input, .k-item textarea{width:100%; box-sizing:border-box; min-height:44px}
+.k-item .btns{margin-top:12px; justify-content:space-between}
+.k-paths{margin-top:24px}
+.k-item .btns button, .g-kindrow .btns button{min-height:44px}
