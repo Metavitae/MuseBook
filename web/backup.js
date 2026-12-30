@@ -5,7 +5,7 @@
 //  - Everywhere else (iPhone, iPad, Android browsers): the share sheet (Save to Files, iCloud Drive,
 //    Google Drive…) or a download. Browsers don't let a page write there without a tap, so the
 //    backup happens when the writer taps; the page reminds them when the book changed.
-import { sig, today, wrap, readable, backupName } from "./bookText.js";
+import { sig, today, wrap, readable, backupName, folderName, sameName, isOwnFolder } from "./bookText.js";
 import * as Store from "./store.js";
 
 export const canFolder = typeof window.showDirectoryPicker === "function";
@@ -44,9 +44,26 @@ export async function chooseFolder() {
   let h;
   try { h = await window.showDirectoryPicker({ id: "moonbook", mode: "readwrite" }); } catch { return false; }
   await Store.put("dir:" + handleKey, h);
-  await Store.put("dir:default", h);
-  await update({ dir: "folder", place: h.name, files: {}, names: {}, sig: undefined, failed: undefined });
+  // This book's own folder stays its own; any other is the main one, and every book gets a folder inside (src/backup.ts).
+  const own = await isOwn(h, latest);
+  if (!own) await Store.put("dir:default", h);
+  await update({ dir: "folder", own, folderName: undefined, place: h.name, files: {}, names: {}, sig: undefined, failed: undefined });
   return true;
+}
+async function isOwn(h, book) {
+  if (sameName(h.name, folderName(book, handleKey))) return true;
+  const names = [];
+  try { for await (const n of h.keys()) names.push(n); } catch {}
+  return isOwnFolder(names, book);
+}
+/** This book's folder inside the picked one, found or made; the picked one itself if that fails. */
+async function bookDir(h, book) {
+  if (state.own ?? await isOwn(h, book)) return { dir: h };
+  const name = folderName(book, handleKey);
+  try {
+    for await (const [n, x] of h.entries()) if (x.kind === "directory" && sameName(n, name)) return { dir: x, folderName: n };
+    return { dir: await h.getDirectoryHandle(name, { create: true }), folderName: name };
+  } catch { return { dir: h }; }
 }
 function shareName() {
   return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && "ontouchend" in document ? "Files" : "Downloads";
@@ -84,10 +101,21 @@ export function download(f) {
 async function runBackup(book, ask) {
   const list = files(book);
   if (state.dir === "folder") {
-    const dir = await folder(ask);
-    if (!dir) throw new Error("no permission for the folder");
+    const root = await folder(ask);
+    if (!root) throw new Error("no permission for the folder");
+    const { dir, folderName: inside } = await bookDir(root, book), day = today();
     await writeFile(dir, list[0]);
     try { await writeFile(dir, list[1]); } catch {} // the reading copy is a bonus
+    // Renamed today: today's pair under the old name goes, and its folder if nothing is left in it.
+    const w = state.wrote;
+    if (w && w.day === day && w.folder && inside && w.folder !== inside) {
+      try {
+        const old = await root.getDirectoryHandle(w.folder);
+        for (const n of w.names) await old.removeEntry(n).catch(() => {});
+        if ((await old.keys().next()).done) await root.removeEntry(w.folder);
+      } catch {}
+    }
+    state = { ...state, folderName: inside, wrote: { day, folder: inside, names: list.map((f) => f.name) } };
   } else {
     if (!(await handOver(list, list[1].name))) throw Object.assign(new Error("cancelled"), { cancelled: true });
   }
@@ -142,7 +170,7 @@ export async function safetyCopy(book) {
     try {
       const dir = await folder(true);
       if (dir) {
-        await writeFile(dir, new File([wrap(book)], backupName(book, "before", DEVICE, stamp.slice(0, 16))));
+        await writeFile((await bookDir(dir, book)).dir, new File([wrap(book)], backupName(book, "before", DEVICE, stamp.slice(0, 16))));
         return state.place || "";
       }
     } catch {}

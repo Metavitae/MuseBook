@@ -11,10 +11,12 @@ import { Directory, File } from "expo-file-system";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Device from "expo-device";
 import * as Tester from "./tester";
-import { sig, today, wrap, readable, backupName, deviceMark } from "./bookText";
+import { sig, today, wrap, readable, backupName, deviceMark, folderName, sameName, isOwnFolder } from "./bookText";
 
 export interface BackupState {
-  dir?: string; // folder the writer picked (content:// tree uri)
+  dir?: string; // the folder this book's files go in (content:// uri)
+  root?: string; // the main folder the writer picked: this book has its own folder inside it. Not set = dir was picked itself
+  folderName?: string; // the name of the book's own folder in root, once it's there
   place?: string; // what to call it on screen
   auto?: boolean; // no longer a choice: automatic backups are always on (founder, 2026-10-29)
   last?: { at: string; place: string }; // last good backup
@@ -34,18 +36,19 @@ const PHONE = Device.deviceName || [Device.brand, Device.modelName].filter(Boole
 let state: BackupState = {};
 let persist: (s: BackupState) => Promise<void> = async () => {};
 let notify: (s: BackupState) => void = () => {};
+let bookId = "";
 let latest: unknown = null; // the book as last saved
 let dirty = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 
-export function init(saved: BackupState | undefined, book: unknown,
+export function init(saved: BackupState | undefined, book: unknown, id: string,
   onPersist: (s: BackupState) => Promise<void>, onChange: (s: BackupState) => void) {
   // Each book has its own backups: opening another book starts over with its state.
   if (timer) { clearTimeout(timer); timer = null; }
   dirty = false;
   state = { ...(saved ?? {}), auto: true };
-  latest = book;
+  latest = book; bookId = id;
   persist = onPersist;
   notify = onChange;
   // Words from last time that never reached the backup (it failed, or the app was closed first):
@@ -80,7 +83,10 @@ export async function chooseFolder() {
   } catch {
     return false;
   }
-  await update({ dir: dir.uri, place: placeName(dir.uri), files: {}, names: {}, sig: undefined, failed: undefined }); // a new place gets a first backup
+  // A folder that already holds this book is its own; any other is the main one, and the book gets a folder inside.
+  let own = false;
+  try { own = isOwnFolder(dir.info().files ?? [], latest); } catch {}
+  await update({ dir: dir.uri, root: own ? undefined : dir.uri, folderName: undefined, place: placeName(dir.uri), files: {}, names: {}, sig: undefined, failed: undefined }); // a new place gets a first backup
   return true;
 }
 
@@ -92,6 +98,24 @@ async function writeVerified(dir: Directory, name: string, text: string, mime = 
     throw new Error("backup didn't read back the same");
   }
   return f;
+}
+
+/** This book's folder: found or made inside the main folder. If that can't be done the
+ *  main folder itself is used: a backup in the wrong place beats no backup. */
+function bookDir(book: unknown): { dir: Directory; folderName?: string } {
+  if (!state.root) return { dir: new Directory(state.dir!) };
+  const name = folderName(book, bookId);
+  if (state.folderName === name && state.dir) {
+    try { const d = new Directory(state.dir); if (d.exists) return { dir: d, folderName: name }; } catch {}
+  }
+  const root = new Directory(state.root);
+  try {
+    const names = root.info().files ?? [], items = root.list();
+    const i = names.length === items.length ? names.findIndex((n, j) => sameName(n, name) && items[j] instanceof Directory) : -1;
+    return { dir: i >= 0 ? (items[i] as Directory) : root.createDirectory(name), folderName: name };
+  } catch {
+    return { dir: root };
+  }
 }
 
 /** Today's file by this name: the one we wrote earlier today, else one already in the folder.
@@ -126,12 +150,13 @@ async function writeOver(dir: Directory, name: string, text: string, mime: strin
 
 async function runBackup(book: unknown) {
   if (!state.dir) throw new Error("no folder");
-  const dir = new Directory(state.dir);
+  const was = state.dir, { dir, folderName: inside } = bookDir(book);
+  const moved = !!state.root && dir.uri !== was; // first backup in its own folder, or the book was renamed
   const day = today();
   // Two files: the one the app restores from (everything: cards, settings, looks),
   // and a clean reading copy of the book for the writer.
   // Names say who each file is for: the writer's copy to read, the app's file to restore.
-  const known = (k: string) => ({ uri: state.files?.[k], name: state.names?.[k] });
+  const known = (k: string) => moved ? {} : ({ uri: state.files?.[k], name: state.names?.[k] });
   const name = backupName(book, "app", PHONE, day);
   const f = await writeOver(dir, name, wrap(book), "application/json", known(day));
   const files: Record<string, string> = { [day]: f.uri }, names: Record<string, string> = { [day]: name };
@@ -144,10 +169,14 @@ async function runBackup(book: unknown) {
   // Renamed book or switched language today: the morning's pair had other names. Still one pair per day.
   // Only files with this phone's name: an older one without it may be another phone's.
   for (const [k, uri] of Object.entries(state.files ?? {})) {
-    if (k.startsWith(day) && files[k] && uri !== files[k] && state.names?.[k]?.includes(deviceMark(PHONE))) { try { new File(uri).delete(); } catch {} }
+    if (k.startsWith(day) && files[k] && uri !== files[k] && (moved || state.names?.[k] !== names[k]) && state.names?.[k]?.includes(deviceMark(PHONE))) { try { new File(uri).delete(); } catch {} }
+  }
+  // A folder we made for the old name goes too, but only if nothing is left in it.
+  if (moved && state.root && state.folderName && was && was !== state.root) {
+    try { const old = new Directory(was); if (!(old.info().files ?? ["?"]).length && !old.list().length) old.delete(); } catch {}
   }
   // Only today's entries are needed; older days' files stay in the folder untouched.
-  await update({ files, names, sig: sig(book), last: { at: new Date().toISOString(), place: state.place || "" }, failed: undefined });
+  await update({ dir: dir.uri, folderName: inside, files, names, sig: sig(book), last: { at: new Date().toISOString(), place: state.place || "" }, failed: undefined });
 }
 
 /** Back up now. Resolves with the new state; throws if it didn't work. */
@@ -211,7 +240,7 @@ export async function pickDefault() {
 }
 export async function useFolder(f: { dir: string; place: string }) {
   if (state.dir) return;
-  await update({ dir: f.dir, place: f.place, files: {}, names: {}, sig: undefined, failed: undefined });
+  await update({ dir: f.dir, root: f.dir, folderName: undefined, place: f.place, files: {}, names: {}, sig: undefined, failed: undefined });
   if (latest) { dirty = true; schedule(AUTO_DELAY); }
 }
 
@@ -236,7 +265,7 @@ export async function safetyCopy(book: unknown) {
   await FileSystem.writeAsStringAsync(SAFETY_DIR + `antes-de-restaurar-${stamp}.json`, text);
   if (state.dir) {
     try {
-      await writeVerified(new Directory(state.dir), backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
+      await writeVerified(bookDir(book).dir, backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
       return state.place || "";
     } catch {}
   }

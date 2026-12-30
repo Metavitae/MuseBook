@@ -128,7 +128,7 @@ export default function App() {
     const book = await loadBook(id);
     const own = lib.current.books.find((b) => b.id === id)?.backup;
     const folder = prefs.current.backupFolder;
-    Backup.init(own?.dir || !folder ? own : { ...own, dir: folder.dir, place: folder.place }, book, async (b) => {
+    Backup.init(own?.dir || !folder ? own : { ...own, dir: folder.dir, root: folder.dir, place: folder.place }, book, id, async (b) => {
       const entry = lib.current.books.find((x) => x.id === id);
       if (entry) entry.backup = b;
       await saveLibrary(lib.current);
@@ -262,7 +262,7 @@ export default function App() {
         case "backupChoose": {
           const ok = await Backup.chooseFolder();
           const s = Backup.getState();
-          if (ok && s.dir) rememberFolder({ dir: s.dir, place: s.place ?? "" });
+          if (ok && s.root) rememberFolder({ dir: s.root, place: s.place ?? "" }); // new books get their own folder in it
           return reply(id, true, ok);
         }
         case "backupDefault": {

@@ -18,6 +18,20 @@ export function safeTitle(book: any) {
   const t = String(book?.contract?.title || "").trim() || "libro";
   return t.replace(/[\\/:*?"<>|\n\r]+/g, "-").slice(0, 60);
 }
+/** Every book has its own backup folder, named after it (founder, 2026-12-30). A book without a
+ *  title yet gets its id too, so two of them never share a folder. */
+export function folderName(book: any, id: string) {
+  if (String(book?.contract?.title || "").trim()) return safeTitle(book).replace(/[.\s]+$/, "") || "libro";
+  return (spanish(book) ? "Libro sin título " : "Untitled book ") + String(id || "").slice(-5);
+}
+export const sameName = (a: string, b: string) => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
+/** Is a picked folder already this book's own? True when most backups in it are this book's. */
+export function isOwnFolder(names: string[], book: any) {
+  if (!String(book?.contract?.title || "").trim()) return false;
+  const backups = names.filter((n) => / - (app backup|respaldo de la app|YOUR BOOK|TU LIBRO)/.test(n));
+  const mine = backups.filter((n) => n.toLowerCase().startsWith(safeTitle(book).toLowerCase() + " - "));
+  return mine.length > 0 && mine.length * 2 > backups.length;
+}
 /** A backup file's name. It carries the phone's name: two phones can share one Drive folder,
  *  and with the same name one phone's book would replace the other's (found 2026-12-21). */
 export function backupName(book: any, kind: "app" | "read" | "before", device: string, stamp: string) {

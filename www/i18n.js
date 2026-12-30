@@ -163,7 +163,7 @@ const ES = {
   "No backup yet":"Todavía no hay respaldo",
   "The last backup didn't work. Tap to try again.":"El último respaldo no funcionó. Toca para intentar de nuevo.",
   "Back up now":"Respaldar ahora","Choose where":"Elegir dónde guardar","Change where":"Cambiar dónde guardar","Backup settings":"Ajustes de respaldo",
-  "Pick a folder on your phone or in your cloud, like Google Drive. Moonbook saves copies there. We never see them.":"Elige una carpeta en tu celular o en tu nube, como Google Drive. Moonbook guarda ahí las copias. Nosotros nunca las vemos.",
+  "Pick your main folder once, on your phone or in your cloud, like Google Drive. Each book gets its own folder inside. We never see them.":"Elige una vez tu carpeta principal, en tu celular o en tu nube, como Google Drive. Cada libro tendrá adentro su propia carpeta. Nosotros nunca las vemos.",
   "In Drive, open or create a folder first (like Moonbook).":"En Drive, primero abre o crea una carpeta (por ejemplo, Moonbook).",
   "Back up when I stop writing":"Respaldar al dejar de escribir",
   "In this browser, a backup is made only when you tap “Back up now”. Do it before you change devices.":"En este navegador, el respaldo se hace solo cuando tocas «Respaldar ahora». Hazlo antes de cambiar de dispositivo.",
