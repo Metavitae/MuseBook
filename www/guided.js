@@ -456,7 +456,7 @@ function sheetHtml(){
     <p class="g-sub">${esc(q.why)}</p>
     <div class="btns"><button class="act" data-g="cardSave">${L("Save","Guardar")}</button><button class="ghost" data-g="cardSkip">${L("Not now","Ahora no")}</button></div>`; }
   if(sheet==="multi") return `<h2>${L("This chapter has several scenes","Este capítulo tiene varias escenas")}</h2>
-    <p class="g-sub">${L("Each scene opens on its own page here. To see them side by side, use the full view.","Cada escena se abre aquí en su propia página. Para verlas juntas, usa la vista completa.")}</p>
+    <p class="g-sub">${L("Each one opens on its own page. Go back to the list to choose another.","Cada una se abre en su propia página. Vuelve a la lista para elegir otra.")}</p>
     <div class="btns"><button class="act" data-g="closeSheet">${L("OK","Entendido")}</button></div>`;
   return "";
 }

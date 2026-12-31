@@ -281,3 +281,17 @@
 }
 .gearbtn .dotmini{display:none}
 @media (max-width:400px){ :root[data-mood="noir"] .topbar .wordmark{padding-inline:20px} } /* room for the plate's two screws */
+/* with the phone's large text (App.tsx follows it, up to 150%) */
+#museIntro .sheet, #againSheet .sheet, #restoreSheet .sheet{max-height:calc(100dvh - 32px); overflow:auto}
+.g-top .iconbtn{flex:0 1 auto; min-width:0; text-align:start}
+.g-top .g-plate{flex:1 1 40%; min-width:36%}
+:root[data-mood] .g-stamp{max-width:100%; box-sizing:border-box; padding-inline:4px; letter-spacing:.06em; overflow-wrap:anywhere}
+.g-done, .g-done *{min-width:0}
+:root .segmented{flex-wrap:wrap; max-width:100%}
+.plate.moodopt{height:auto; min-height:92px; display:flex; align-items:flex-end}
+.plate.moodopt span{position:relative; inset:auto; padding:12px 12px 10px; overflow-wrap:anywhere}
+.plate.moodopt small{padding:0}
+/* while typing, the tools are one row that slides sideways: the page needs the room */
+:root[data-kb="1"] .edtools{padding-block:4px}
+:root[data-kb="1"] .edtools .edrow{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-block:4px}
+:root[data-kb="1"] .edtools .edrow > *{flex:none}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { View, AppState, StyleSheet } from "react-native";
+import { View, AppState, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { WWW_HTML } from "./src/www.generated";
@@ -36,6 +36,8 @@ interface Page {
 }
 
 export default function App() {
+  // The phone's own text size (Settings > Display), up to 150%: beyond that the buttons no longer fit.
+  const textZoom = Math.round(Math.min(1.5, Math.max(0.85, useWindowDimensions().fontScale)) * 100);
   const [boot, setBoot] = useState<Boot | null>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const pageSeq = useRef(0);
@@ -434,7 +436,7 @@ export default function App() {
         javaScriptEnabled
         allowFileAccess={false}
         setSupportMultipleWindows={false}
-        textZoom={100}
+        textZoom={textZoom}
         overScrollMode="never"
         // The page on screen is drawn last (on top); a loading page waits underneath it.
         style={[{ backgroundColor: "transparent" }, StyleSheet.absoluteFill, { zIndex: i === 0 ? 1 : 0 }]}

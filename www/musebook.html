@@ -952,6 +952,7 @@ async function initCloud(){
     const local = localLoad();
     if(snap && snap.data && Object.keys(snap.data).length){
       DB = mergeDefaults(snap.data);
+      newDay();
     } else if(local){
       DB = mergeDefaults(local);
       await docRef.set(JSON.parse(JSON.stringify(DB)));
@@ -1006,6 +1007,8 @@ document.addEventListener("change", e=>{
 /* ============================================================
    WORD / STREAK TRACKING
    ============================================================ */
+// Opening the book on another day starts today's count at zero (the phone's copy arrives after the page starts).
+function newDay(){ const d=todayStr(); if(DB.stats.date!==d){ DB.stats.date=d; DB.stats.wordsToday=0; DB.stats.lastTotal=totalWords(); } }
 function trackWords(){
   const total=totalWords(); const today=todayStr();
   if(DB.stats.date!==today){ DB.stats.date=today; DB.stats.wordsToday=0; DB.stats.lastTotal=total; }
@@ -2305,7 +2308,7 @@ function renderAll(){
   const local = localLoad();
   if(local) DB = mergeDefaults(local);
   if(!DB.stats.date){ DB.stats.date=todayStr(); DB.stats.lastTotal=totalWords(); }
-  if(DB.stats.date!==todayStr()){ DB.stats.date=todayStr(); DB.stats.wordsToday=0; DB.stats.lastTotal=totalWords(); }
+  newDay();
   initMood();
   renderAll();
   initI18n();
