@@ -12,6 +12,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Device from "expo-device";
 import * as Tester from "./tester";
 import { parseBackupName, type Found } from "./versions";
+import { MoonbookFolder, type FolderItem } from "../modules/moonbook-folder/src";
 import { sig, today, wrap, readable, backupName, deviceMark, folderName, sameName, isOwnFolder } from "./bookText";
 
 export interface BackupState {
@@ -86,7 +87,7 @@ export async function chooseFolder() {
   }
   // A folder that already holds this book is its own; any other is the main one, and the book gets a folder inside.
   let own = false;
-  try { own = isOwnFolder(dir.info().files ?? [], latest); } catch {}
+  try { own = isOwnFolder((await itemsOf(dir.uri)).map((x) => x.name), latest); } catch {}
   await update({ dir: dir.uri, root: own ? undefined : dir.uri, folderName: undefined, place: placeName(dir.uri), files: {}, names: {}, sig: undefined, failed: undefined }); // a new place gets a first backup
   return true;
 }
@@ -103,7 +104,7 @@ async function writeVerified(dir: Directory, name: string, text: string, mime = 
 
 /** This book's folder: found or made inside the main folder. If that can't be done the
  *  main folder itself is used: a backup in the wrong place beats no backup. */
-function bookDir(book: unknown): { dir: Directory; folderName?: string } {
+async function bookDir(book: unknown): Promise<{ dir: Directory; folderName?: string }> {
   if (!state.root) return { dir: new Directory(state.dir!) };
   const name = folderName(book, bookId);
   if (state.folderName === name && state.dir) {
@@ -111,33 +112,28 @@ function bookDir(book: unknown): { dir: Directory; folderName?: string } {
   }
   const root = new Directory(state.root);
   try {
-    const names = root.info().files ?? [], items = root.list();
-    const i = names.length === items.length ? names.findIndex((n, j) => sameName(n, name) && items[j] instanceof Directory) : -1;
-    return { dir: i >= 0 ? (items[i] as Directory) : root.createDirectory(name), folderName: name };
+    const had = (await itemsOf(root.uri)).find((x) => x.folder && sameName(x.name, name));
+    return { dir: had ? new Directory(had.uri) : root.createDirectory(name), folderName: name };
   } catch {
     return { dir: root };
   }
 }
 
 /** Today's file by this name: the one we wrote earlier today, else one already in the folder.
- *  In Drive a file's uri is an id, not its name, so names come from the folder listing:
- *  info().files and list() walk the folder in the same order. */
-function findToday(dir: Directory, name: string, known?: { uri?: string; name?: string }) {
+ *  In Drive a file's uri is an id, not its name, so names come from the folder listing. */
+async function findToday(dir: Directory, name: string, known?: { uri?: string; name?: string }) {
   if (known?.uri && known.name === name) {
     try { const f = new File(known.uri); if (f.exists) return f; } catch {}
   }
   try {
-    const names = dir.info().files ?? [], items = dir.list();
-    if (names.length === items.length) {
-      const i = names.indexOf(name), x = items[i];
-      if (i >= 0 && x instanceof File) return x;
-    }
+    const x = (await itemsOf(dir.uri)).find((i) => !i.folder && i.name === name);
+    if (x) return new File(x.uri);
   } catch {}
   return null;
 }
 /** Write over today's file if it's there (read back to check), otherwise make it. */
 async function writeOver(dir: Directory, name: string, text: string, mime: string, known?: { uri?: string; name?: string }) {
-  const old = findToday(dir, name, known);
+  const old = await findToday(dir, name, known);
   if (old) {
     try {
       old.write(text);
@@ -151,7 +147,7 @@ async function writeOver(dir: Directory, name: string, text: string, mime: strin
 
 async function runBackup(book: unknown) {
   if (!state.dir) throw new Error("no folder");
-  const was = state.dir, { dir, folderName: inside } = bookDir(book);
+  const was = state.dir, { dir, folderName: inside } = await bookDir(book);
   const moved = !!state.root && dir.uri !== was; // first backup in its own folder, or the book was renamed
   const day = today();
   // Two files: the one the app restores from (everything: cards, settings, looks),
@@ -174,7 +170,7 @@ async function runBackup(book: unknown) {
   }
   // A folder we made for the old name goes too, but only if nothing is left in it.
   if (moved && state.root && state.folderName && was && was !== state.root) {
-    try { const old = new Directory(was); if (!(old.info().files ?? ["?"]).length && !old.list().length) old.delete(); } catch {}
+    try { const old = new Directory(was); if (!(await itemsOf(was)).length) old.delete(); } catch {}
   }
   // Only today's entries are needed; older days' files stay in the folder untouched.
   await update({ dir: dir.uri, folderName: inside, files, names, sig: sig(book), last: { at: new Date().toISOString(), place: state.place || "" }, failed: undefined });
@@ -266,43 +262,43 @@ export async function safetyCopy(book: unknown) {
   await FileSystem.writeAsStringAsync(SAFETY_DIR + `antes-de-restaurar-${stamp}.json`, text);
   if (state.dir) {
     try {
-      await writeVerified(bookDir(book).dir, backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
+      await writeVerified((await bookDir(book)).dir, backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
       return state.place || "";
     } catch {}
   }
   return "phone";
 }
 
-/** Every file in the backup folders and one level inside them: what "Find my other versions" looks through. */
+const LIST_WAIT = 8000; // how long Drive gets to bring its newest list of one folder
+/** A folder's items with their names, in one question to the storage app. */
+async function itemsOf(uri: string): Promise<FolderItem[]> {
+  if (MoonbookFolder) {
+    const { items } = await MoonbookFolder.list(uri, LIST_WAIT);
+    return items;
+  }
+  const dir = new Directory(uri), names = dir.info().files ?? [], items = dir.list();
+  if (items.length !== names.length) throw new Error("folder changed while reading");
+  return items.map((x, i) => ({ uri: x.uri, name: names[i], folder: x instanceof Directory }));
+}
+
+/** Every backup in the folders and one level inside them: what "Find my other versions" looks through. */
 export async function listBackups(roots: string[]) {
   const found: Found[] = [];
-  let opened = 0;
-  const look = (dir: Directory, inside: boolean) => {
-    const names = dir.info().files ?? [];
-    opened++;
-    // Listing the items is slow in Drive, so folders with no backups in them are passed over.
-    if (!inside && !names.some(parseBackupName)) return [];
-    const items = dir.list(), dirs: Directory[] = [];
-    if (items.length !== names.length) throw new Error("folder changed while reading");
-    items.forEach((x, i) => {
-      if (x instanceof Directory) dirs.push(x);
-      else if (parseBackupName(names[i])) found.push({ name: names[i], read: () => x.text() });
-    });
-    return dirs;
+  let opened = 0, missed = 0;
+  const look = async (uri: string) => {
+    try {
+      const items = await itemsOf(uri);
+      opened++;
+      for (const x of items) if (!x.folder && parseBackupName(x.name)) found.push({ name: x.name, read: () => new File(x.uri).text() });
+      return items.filter((x) => x.folder).map((x) => x.uri);
+    } catch { missed++; return []; }
   };
-  const breathe = () => new Promise((r) => setTimeout(r, 0));
-  let missed = 0;
-  for (const root of roots) {
-    let dirs: Directory[] = [];
-    try { dirs = look(new Directory(root), true); } catch { missed++; }
-    for (const d of dirs) {
-      await breathe();
-      try { look(d, false); } catch { missed++; }
-    }
-  }
+  const inside = (await Promise.all(roots.map(look))).flat();
+  await Promise.all([...new Set(inside)].map(look));
   if (!opened) throw new Error("couldn't open the folder");
   return { found, missed };
 }
+
 /** Before another version takes a book's place: the one here is kept in the app's private storage
  *  (that must work, or nothing is replaced) and in the book's folder if it can be. */
 export async function keepBefore(book: unknown, id: string, saved: BackupState | undefined, folder?: string) {
