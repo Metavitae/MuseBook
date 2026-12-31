@@ -100,6 +100,9 @@ const by=id=>LIST.find(k=>k.id===id);
 /** The kind in use: the writer's pick, else what the genre text says. */
 function current(){ return (DB.contract||{}).kind==="other" ? "other" : G.bookKind(); }
 const name=id=>p((by(id)||OTHER).name);
+/** The genre the writer typed or picked, when it is one we have tips for. */
+const genreId=()=>(GENRES.find(g=>g.re.test((DB.contract||{}).genre||""))||{}).id||"";
+const GENRE_NAMES={thriller:["Thriller","Suspenso"],horror:["Horror","Terror"],romance:["Romance","Romance"],fantasy:["Fantasy","Fantasía"]};
 /** For the Moon's instructions, in English. */
 const forMoon=()=>({memoir:"a memoir (true events)",play:"a stage play",screen:"a movie or series script",kids:"a children's picture book",game:"a story for a video game, with player choices"}[G.bookKind()]||"fiction");
 
@@ -184,6 +187,7 @@ function boxHtml(i){
       <select id="kt${n}" data-kt="${n}">${opts(c)}</select>
       <div class="btns">${at(c.to)>=0?`<button class="ghost" data-kgo="${n}">${L("Open that scene","Abrir esa escena")}</button>`:""}<button class="mini" data-kdel="choices.${n}">${L("Remove","Quitar")}</button></div>
     </div>`).join("")}
+    <p class="k-nudge" id="kNudge" role="status">${esc(STEPS.choiceNote(s))}</p>
     <div class="btns"><button class="ghost" data-kadd="choices">+ ${L("Add a choice","Agregar una decisión")}</button></div>
     <h3>${L("Character lines","Frases de personajes")}</h3>
     <p class="hint">${L("Short lines someone says while the player is around. They don't count as words of your story.","Frases cortas que alguien dice mientras se juega. No cuentan como palabras de tu historia.")}</p>
@@ -196,18 +200,26 @@ function boxHtml(i){
     </div>`).join("")}
     <div class="btns"><button class="ghost" data-kadd="lines">+ ${L("Add a line","Agregar una frase")}</button></div>`;
 }
+/** A new scene for this choice of scene i: in the same quest, named after the choice, after
+ *  the scenes of the choices before it. Returns its index. */
+function sceneFor(i,c){
+  const s=DB.scenes[i], before=s.choices.slice(0,s.choices.indexOf(c)).map(x=>at(x.to));
+  let j=i+1; while(before.includes(j)) j++;
+  const n={chapter:s.chapter||"",kind:s.kind||"",title:shortName(c.text),pov:"",goal:"",conflict:"",outcome:"",text:"",html:"",done:false};
+  c.to=idOf(n); DB.scenes.splice(j,0,n); return j;
+}
 let boxScene=-1;
 /** Drawn under the writing area, in the guided page and in full view alike. */
 function renderBox(i){
   const el=document.getElementById("gameBox"); if(!el) return;
-  boxScene=i; const on=isGame() && !!DB.scenes[i] && (DB.ui.draftMode||"write")==="write";
+  boxScene=i; const on=isGame() && !!DB.scenes[i] && !STEPS.active(DB.scenes[i]) && (DB.ui.draftMode||"write")==="write";
   el.hidden=!on; el.innerHTML= on ? boxHtml(i) : "";
 }
 function goTo(j){ commitEditor(); DB.ui.scene=j; save(); if(DB.ui.mode==="guided") G.show("page"); else { switchTab("draft"); renderDraft(); } window.scrollTo({top:0}); }
 
 document.addEventListener("input",e=>{
   const d=e.target.dataset||{}, s=DB.scenes[boxScene]; if(!s || !e.target.closest("#gameBox")) return;
-  if(d.kc!==undefined){ s.choices[+d.kc].text=e.target.value; save(); }
+  if(d.kc!==undefined){ s.choices[+d.kc].text=e.target.value; save(); const n=document.getElementById("kNudge"); if(n) n.textContent=STEPS.choiceNote(s); }
   else if(d.kl){ const [n,f]=d.kl.split("."); s.lines[+n][f]=e.target.value; save(); }
 });
 document.addEventListener("change",e=>{
@@ -220,9 +232,7 @@ document.addEventListener("change",e=>{
     if(had && had!==s && !words(had.text) && !(had.choices||[]).length && !(had.lines||[]).length){
       renderBox(boxScene); return toast(L("This choice already has its new scene. Tap “Open that scene”.","Esta decisión ya tiene su escena nueva. Toca «Abrir esa escena»."));
     }
-    // It goes right after this scene, in the same quest, named after the choice.
-    const n={chapter:s.chapter||"",kind:s.kind||"",title:shortName(c.text),pov:"",goal:"",conflict:"",outcome:"",text:"",html:"",done:false};
-    c.to=idOf(n); DB.scenes.splice(boxScene+1,0,n); save(); renderScenes(); renderDash();
+    sceneFor(boxScene,c); save(); renderScenes(); renderDash();
     if(DB.ui.mode!=="guided") renderDraft();
     toast(L("New scene added to this quest","Escena nueva agregada a esta misión"));
   } else { c.to= v===""||v==="end" ? v : idOf(DB.scenes[+v]); save(); renderDash(); }
@@ -268,5 +278,5 @@ function extra(s){
 }
 const html=s=>(s.html||"")+extra(s);
 
-return { LIST, OTHER, by, name, current, forMoon, open, pick, renderPicker, isGame, renderBox, pathsHtml, extra, html, check, p };
+return { GENRE_NAMES, genreId, at, sceneFor, LIST, OTHER, by, name, current, forMoon, open, pick, renderPicker, isGame, renderBox, pathsHtml, extra, html, check, p };
 })();

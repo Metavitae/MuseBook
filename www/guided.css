@@ -183,3 +183,45 @@
 .k-genre[open] summary::after{content:"–"}
 .k-genre ul{margin:12px 0 16px}
 .k-genre blockquote{margin-bottom:16px}
+/* One question at a time (steps.js): the question stays above the text while writing */
+#gAsk.s-stick{position:sticky; top:calc(env(safe-area-inset-top,0px) + var(--vvtop,0px)); z-index:21}
+#gAsk{margin:10px 0 0; padding:14px 16px; border:1px solid var(--accent); border-radius:var(--radius); background:var(--surface); color:var(--text); scroll-margin-top:8px}
+#gAsk[hidden]{display:none}
+.s-lab{font-size:13px; color:var(--muted)}
+.s-q{margin:2px 0 4px; font-family:var(--font-display); font-size:21px; line-height:1.25; color:var(--text); outline:none}
+.s-h{margin:0; font-size:15px; line-height:1.45; color:var(--muted)}
+.s-st{margin:8px 0 0; font-size:15px; line-height:1.45; color:var(--text)}
+.s-st:empty, .k-nudge:empty{display:none}
+.s-nav{display:flex; gap:12px; margin-top:12px}
+.s-nav button{min-height:44px; flex:1 1 auto}
+.s-nav [data-s="back"]{flex:0 1 auto}
+.s-nav .is-ok{outline:2px solid var(--accent); outline-offset:2px}
+/* with the keyboard open there is room for the question and the buttons, not more */
+:root[data-kb="1"] .s-lab, :root[data-kb="1"] .s-h{display:none}
+:root[data-kb="1"] #gAsk{padding:10px 14px}
+:root[data-kb="1"] .s-q{font-size:18px}
+#gAskMore{margin:12px 0 20px; scroll-margin-top:16px}
+.s-after{margin:20px 0 8px}
+/* only the question and the page: the writing tools come back with "Just let me write" */
+:root.s-on[data-guided="1"] .edtools{display:none}
+.g-bottom:empty{display:none}
+.s-ex{border:1px solid var(--border); border-radius:var(--radius); padding:0 16px; background:var(--surface)}
+.s-ex summary{min-height:44px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; color:var(--text); list-style:none}
+.s-ex summary::-webkit-details-marker{display:none}
+.s-ex summary::after{content:"+"; font-size:22px; color:var(--accent)}
+.s-ex[open] summary::after{content:"–"}
+.s-ex blockquote{margin:0 0 16px; padding-inline-start:12px; border-inline-start:3px solid var(--accent); font-size:16px; line-height:1.55; color:var(--text)}
+.s-box{display:flex; flex-direction:column; gap:20px; margin:20px 0 8px}
+#gAskMore .s-item label, #gAskMore .s-ch{display:block; margin:0 0 6px; color:var(--text); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; font-family:var(--font-body)}
+.s-item input, .s-item textarea{width:100%; min-height:48px; box-sizing:border-box; font-size:17px}
+.s-line{display:flex; gap:12px; align-items:center}
+.s-line .mini, .s-item > .mini{min-height:44px; min-width:44px}
+.s-item > .mini{margin-top:8px}
+.s-said{margin:0 0 6px; color:var(--muted); font-size:16px; line-height:1.5}
+.s-done p{margin:0; color:var(--text); line-height:1.5}
+.s-start{width:100%; min-height:48px}
+.s-genres{display:flex; flex-wrap:wrap; gap:12px}
+.s-genres .g-sub{flex-basis:100%; margin:0}
+.s-genres .g-chip{margin:0; min-height:44px; border-radius:22px}
+.s-genres [aria-pressed="true"]{background:var(--accent); color:var(--bg)}
+.k-nudge{margin:14px 0 0; padding-inline-start:12px; border-inline-start:3px solid var(--accent); color:var(--text); font-size:15px; line-height:1.45}

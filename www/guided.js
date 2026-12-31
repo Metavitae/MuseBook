@@ -171,12 +171,20 @@ function kind(){
     <p class="g-lead">${L("Each one comes with a one-page guide. You can change this later.","Cada opción trae una guía de una página. Puedes cambiarla después.")}</p>
     <div class="g-stack g-kinds">${KINDS.LIST.concat(KINDS.OTHER).map(k=>`<button class="ghost g-choice" data-g="pickKind" data-k="${k.id}" ${k.id===c?'aria-current="true"':""}><span>${esc(KINDS.p(k.name))}</span><small>${esc(KINDS.p(k.sub))}</small></button>`).join("")}</div>`;
 }
+// A novel or story can be one of the genres we have a question for. Never over a genre typed by hand.
+function genrePick(){
+  if(!STEPS.asks() || bookKind()!=="fiction") return "";
+  const c=KINDS.genreId(); if((DB.contract.genre||"").trim() && !c) return "";
+  return `<div class="s-genres" role="group" aria-label="${L("Genre","Género")}"><p class="g-sub">${L("Is it one of these? You can skip this.","¿Es de alguno de estos? Puedes saltarte esto.")}</p>
+    ${Object.keys(KINDS.GENRE_NAMES).map(id=>`<button class="g-chip" data-g="genre" data-id="${id}" aria-pressed="${id===c}">${esc(KINDS.p(KINDS.GENRE_NAMES[id]))}</button>`).join("")}</div>`;
+}
 function question(){
   const k=KINDS.by(bookKind());
   return `<div class="g-center">
     <h1 class="g-h1">${L("What do you want to tell?","¿Qué quieres contar?")}</h1>
-    <p class="g-lead">${L("One or two sentences are enough. You can change it later. Next, you get a blank page to write on.","Con una o dos frases basta. Puedes cambiarla después. Luego tendrás una página en blanco para escribir.")}</p>
+    <p class="g-lead">${L("One or two sentences are enough. You can change it later. Next, you get a blank page to write on.","Con una o dos frases basta. Puedes cambiarla después. Luego tendrás una página en blanco para escribir.").replace(/(Next, |Luego ).*$/, m=>STEPS.on() ? L("Then I'll ask you one small question at a time.","Después te haré una pregunta pequeña a la vez.") : m)}</p>
     <textarea class="g-field" data-gi="logline" rows="4" placeholder="${esc(KINDS.p(k.ask))}">${esc(DB.premise.logline||"")}</textarea>
+    ${genrePick()}
     <div class="g-stack">
       <button class="act g-big" data-g="toPage">${L("Continue","Seguir")}</button>
       <button class="ghost g-big" data-g="toPage">${L("I'd rather write now","Prefiero escribir ya")}</button>
@@ -187,7 +195,7 @@ function renderPage(r){
   let i=cur();
   if(i<0){ i=addChapter(); }
   const s=DB.scenes[i], w=wc(s), empty=!w;
-  pageStartWords=w;
+  pageStartWords=w; STEPS.open(i);
   DB.ui.draftMode="write";
   r.innerHTML=`<div class="g-screen g-page">
     <div class="g-own g-top">
@@ -200,21 +208,27 @@ function renderPage(r){
       <input class="g-ctitle" data-gi="ctitle" value="${esc(title(s))}" placeholder="${esc(L(units().one+" title (optional)","Título "+g_("de la ","del ")+one()+" (opcional)"))}">
       <div class="g-status"><span id="gWords">${fmt(w)} ${L(w===1?"word":"words",w===1?"palabra":"palabras")}</span> · ${L("Saved on this phone","Guardado en este celular")}
         <button class="g-chip" data-g="idea">+ ${L("Jot an idea","Anotar una idea")}</button></div>
-      ${empty?`<p class="g-prompt">${KINDS.isGame()?L("What does the player see first, and what is there to do?","¿Qué se ve primero en tu juego, y qué hay que hacer?"):L("Tell me the moment where everything begins.","Cuéntame el momento en que todo empieza.")}</p>`:""}
+      ${empty && !STEPS.active(s)?`<p class="g-prompt">${KINDS.isGame()?L("What does the player see first, and what is there to do?","¿Qué se ve primero en tu juego, y qué hay que hacer?"):L("Tell me the moment where everything begins.","Cuéntame el momento en que todo empieza.")}</p>`:""}
     </div>
+    <div id="gAsk" class="g-own" hidden></div>
+    <div id="gAskMore" class="g-own"></div>
     <div id="gEditor"></div>
     <div class="g-own g-bottom" id="gBottom">${bottomBar(w)}</div>
   </div>`;
   const slot=document.getElementById("gEditor"), wrap=document.getElementById("draftWrap");
   slot.appendChild(wrap);
   renderDraft();
+  STEPS.draw();
   wireInputs(r);
 }
 function bottomBar(w){
-  return w>=50 || DB.scenes.length>1
+  const s=DB.scenes[cur()];
+  if(STEPS.active(s)) return ""; // the question above says what comes next
+  return w>=50 || DB.scenes.length>1 || STEPS.finished(s)
     ? `<button class="act g-big g-wide" data-g="done">${L("I'm done with this "+one(),"Terminé "+g_("esta ","este ")+one())}</button>`
     : `<p class="g-hint">${L("Write a few lines. A button will appear here to show you what comes next.","Escribe unas líneas. Aquí aparecerá un botón que te dirá qué sigue.")}</p>`;
 }
+function refreshBottom(){ const b=document.getElementById("gBottom"); if(b) b.innerHTML=bottomBar(wc(DB.scenes[cur()]||{})); }
 let pageStartWords=0;
 function onType(n){
   if(screen!=="page") return;
@@ -225,6 +239,7 @@ function onType(n){
   const el=document.getElementById("gWords"); if(el) el.textContent=fmt(n)+" "+L(n===1?"word":"words",n===1?"palabra":"palabras");
   const b=document.getElementById("gBottom"); if(b){ const want=bottomBar(n); if(b.dataset.k!==String(n>=50||DB.scenes.length>1)){ b.innerHTML=want; b.dataset.k=String(n>=50||DB.scenes.length>1); } }
   const p=document.querySelector(".g-prompt"); if(p && n>0) p.remove();
+  STEPS.type(n);
 }
 
 function chapters(){
@@ -471,6 +486,9 @@ async function act(a, el){
     case "changeKind": return show("kind");
     case "guide": return KINDS.open(bookKind());
     case "pickKind": return KINDS.pick(el.dataset.k, ()=>{ KINDS.renderPicker(); show(DB.scenes.length?"chapters":"question"); });
+    case "genre": { const n=KINDS.p(KINDS.GENRE_NAMES[el.dataset.id]); DB.contract.genre= KINDS.genreId()===el.dataset.id ? "" : n; save();
+      document.querySelectorAll('[data-bind="contract.genre"]').forEach(f=>f.value=DB.contract.genre);
+      el.parentElement.querySelectorAll("[data-id]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.id===KINDS.genreId()))); return; }
     case "paste": pasteParts=null; pasteText=""; return show("paste");
     case "welcomeBack": return show(DB.scenes.length?"chapters":"welcome");
     case "toPage": DB.ui.gStarted=true; save(); return show("page");
@@ -483,7 +501,7 @@ async function act(a, el){
     case "keep": return show("page");
     case "goChapter": markDone(i); DB.ui.scene=+el.dataset.i; save(); return show("page");
     case "newChapter": { if(screen==="done") markDone(i); const n=addChapter(); snd("newChapter"); show("page");
-      if(nextCard(DB.scenes[n]) && !wc(DB.scenes[n])){ cardText=""; sheet="card"; renderLayer(); } return; }
+      if(!STEPS.on() && nextCard(DB.scenes[n]) && !wc(DB.scenes[n])){ cardText=""; sheet="card"; renderLayer(); } return; }
     case "special": addSpecial(el.dataset.k); return show("page");
     case "cardSave": { const c=nextCard(s); if(c && cardText.trim()){ s[c.f]=cardText.trim(); if(c.f==="pov") addPerson(cardText.trim()); save(); toast(L("Saved to your book","Guardado en tu libro")); } sheet=""; return renderLayer(); }
     case "cardSkip": { const c=nextCard(s); if(c){ s.cardsSkipped=(s.cardsSkipped||[]).concat(c.f); save(); } sheet=""; return renderLayer(); }
@@ -702,5 +720,5 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#gBackFromSettings")) show(cur()>=0?"page":"chapters");
 });
 
-return { bookKind, units, groups, ordered, placeName, init, show, render, onType, setMode, renderModeCard, holdMuseIntro, detectParts, importText, get screen(){ return screen; } };
+return { refreshBottom, bookKind, units, groups, ordered, placeName, init, show, render, onType, setMode, renderModeCard, holdMuseIntro, detectParts, importText, get screen(){ return screen; } };
 })();
