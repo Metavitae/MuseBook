@@ -538,6 +538,7 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
       <p class="warnbox" id="msEmpty" hidden>There's no written text yet. Write a scene first.</p>
       <div class="btns">
         <button class="ghost" id="exportManuscript">Text (.md)</button>
+        <button class="ghost" data-tidy="book">Tidy my text</button>
       </div>
     </div>
   </section>
@@ -634,6 +635,7 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
 <script>/*STEPS*/
 /*GUIDED*/</script>
 <script>/*VERSIONS*/</script>
+<script>/*TIDY*/</script>
 <script>
 /* ============================================================
    DATA
@@ -943,8 +945,6 @@ async function initCloud(){
     dbApi = await window.claude.use("db");
     downloadsApi = await window.claude.use("downloads");
     sampleApi = await window.claude.use("sample");
-    document.getElementById("museLogline").hidden = !sampleApi;
-    document.getElementById("museBeat").hidden = !sampleApi;
     if(!userApi || !dbApi){ setSaved("local"); return; }
     uid = await userApi.id();
     docRef = dbApi.collection("data/users/"+uid).doc("book");
@@ -1107,9 +1107,8 @@ const KEY_TIPS=[
   ['[data-cmd="undo"]',"Undo","Takes back your last change."],
   ['[data-cmd="redo"]',"Redo","Puts back what you just undid."],
   ['[data-go="end"]',"To the end","Jumps to the last line of this part, ready to keep writing."],
-  ["#museContinue","The Moon","Ask for an idea when you're stuck. Only when you ask."],
-  ["#museEditor","The editor","The Moon reads this part like an editor: what works and what to improve. It never rewrites your sentences."],
-  ["#museDeep","Read it more deeply","The editor thinks longer before it answers. It can take a minute."]
+  ["#moonAsk","The Moon","An editor's read of this part, or an idea when you're stuck. If the Moon can't answer, Moonlight does. It never rewrites your sentences."],
+  ["#tidyBtn","Tidy my text","Finds extra spaces and missing or wrong signs. You choose what to fix, and you can undo it."]
 ];
 const KEY_SEL=KEY_TIPS.map(k=>k[0]).join(",");
 function tipFor(el){ const k=KEY_TIPS.find(k=>el.matches(k[0])); return k?[t(k[1]),t(k[2])]:null; }
@@ -1141,7 +1140,7 @@ function tipFor(el){ const k=KEY_TIPS.find(k=>el.matches(k[0])); return k?[t(k[1
   }
   document.addEventListener("scroll",hide,true);
 })();
-const ICON_FACE={"#stagesToggle":"☰","#settingsToggle":"⚙",'[data-go="end"]':"⤓",'[data-cmd="bold"]':"<b>B</b>",'[data-cmd="italic"]':"<i>I</i>",'[data-cmd="underline"]':"<u>U</u>",'[data-pop="font"]':"Aa",'[data-pop="size"]':"Size",'[data-pop="color"]':"Color",'[data-pop="more"]':"¶",'[data-cmd="undo"]':"↶",'[data-cmd="redo"]':"↷","#museContinue":"✦","#museEditor":"✦","#museDeep":"✦"};
+const ICON_FACE={"#stagesToggle":"☰","#settingsToggle":"⚙",'[data-go="end"]':"⤓",'[data-cmd="bold"]':"<b>B</b>",'[data-cmd="italic"]':"<i>I</i>",'[data-cmd="underline"]':"<u>U</u>",'[data-pop="font"]':"Aa",'[data-pop="size"]':"Size",'[data-pop="color"]':"Color",'[data-pop="more"]':"¶",'[data-cmd="undo"]':"↶",'[data-cmd="redo"]':"↷","#moonAsk":"✦","#tidyBtn":"¶"};
 document.getElementById("keysHelpBtn").addEventListener("click",()=>{
   document.getElementById("keysHelpList").innerHTML=KEY_TIPS.map(k=>`<div class="tiprow"><span class="k">${ICON_FACE[k[0]]||""}</span><p><b>${esc(t(k[1]))}</b>${esc(t(k[2]))}</p></div>`).join("");
   document.getElementById("keysHelp").hidden=false;
@@ -1329,7 +1328,7 @@ function renderScenes(){
       </div>
       <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="pill">${fmt(words(s.text))} words written</span>
-        <button class="muse" data-stuck="${i}" ${sampleApi?'':'hidden'}>✦ I'm stuck on this scene</button>
+        <button class="muse" data-stuck="${i}">✦ I'm stuck on this scene</button>
       </div>
       <div id="museStuckOut${i}"></div>
     </div>`).join("");
@@ -1383,7 +1382,8 @@ function renderDraft(){
         <div class="edpop" id="edpop" hidden></div>
       </div>
       <div class="platen"><div id="draftArea" class="editor" contenteditable="true" spellcheck="true" autocapitalize="sentences" data-ph="Start writing here."></div></div>
-      <div class="btns"><button class="muse" id="museContinue" ${sampleApi?'':'hidden'}>✦ Suggest how this could continue</button><button class="muse" id="museEditor" ${sampleApi?'':'hidden'}>✦ Read this like an editor</button><button class="muse" id="museDeep" ${sampleApi&&window.MuseNative&&MuseNative.status.on?'':'hidden'}>✦ Read it more deeply</button></div>
+      <div class="btns"><button class="muse" id="moonAsk" aria-expanded="false" aria-controls="moonPick">✦ Ask the Moon</button><button class="ghost" id="tidyBtn" data-tidy="part">Tidy my text</button></div>
+      <div class="moonpick" id="moonPick" hidden><p>What would you like?</p><div class="btns"><button class="ghost" id="museEditor">Read this like an editor</button><button class="ghost" id="museContinue">Suggest how this could continue</button></div></div>
       <div id="museEditorOut"></div>
       <div id="museContinueOut"></div>
     </div>`;
@@ -1424,11 +1424,12 @@ function renderDraft(){
     flushEditor(); DB.ui.draftMode=b.dataset.mode; save(); renderDraft();
   }));
   const mc=document.getElementById("museContinue");
-  if(mc) mc.addEventListener("click",()=>museContinue(idx));
+  const ma=document.getElementById("moonAsk"), mp=document.getElementById("moonPick");
+  const picks=on=>{ if(mp){ mp.hidden=!on; ma.setAttribute("aria-expanded",on?"true":"false"); } };
+  if(ma) ma.addEventListener("click",()=>picks(mp.hidden));
+  if(mc) mc.addEventListener("click",()=>{ picks(false); museContinue(idx); });
   const me=document.getElementById("museEditor");
-  if(me) me.addEventListener("click",()=>museEditor(idx));
-  const md=document.getElementById("museDeep");
-  if(md) md.addEventListener("click",()=>museEditor(idx,true));
+  if(me) me.addEventListener("click",()=>{ picks(false); museEditor(idx); });
   moonShow("editor", s); moonShow("cont", s);
   initEditor(idx);
   KINDS.renderBox(idx);
@@ -1622,21 +1623,37 @@ function moonEl(slot, scene){ // where this answer shows right now, or null if t
   if(slot==="stuck") return document.getElementById("museStuckOut"+i);
   return DB.ui.scene===i ? document.getElementById(slot==="editor"?"museEditorOut":"museContinueOut") : null;
 }
-function moonBox(label, text, note){
-  return `<div class="musebox"><span class="lbl">${esc(label)}</span>${esc(text)}${note?`<span class="note">${esc(note)}</span>`:""}</div>`;
+function moonBox(label, text, note, acts){
+  return `<div class="musebox"><span class="lbl">${esc(label)}</span>${esc(text)}${note?`<span class="note">${esc(note)}</span>`:""}${acts&&acts.length?`<div class="btns">${acts.map(([a,l])=>`<button class="ghost" data-moonact="${a}">${esc(l)}</button>`).join("")}</div>`:""}</div>`;
 }
 function moonKept(slot, scene){
   const m=((scene||DB).moon||{})[slot];
   if(!m || typeof m.text!=="string" || !m.text) return "";
-  return moonBox(t(String(m.label||"The Moon")), m.text, m.at ? (LANG==="es"?"Guardado en tu libro · ":"Kept in your book · ")+backupWhen(m.at) : "");
+  // The Editor can read once more, slowly: only the online Moon can, and only after a first read.
+  const more = slot==="editor" && scene && !m.deep && m.from!=="small" && window.MuseNative && MuseNative.status.on
+    ? [["deep", LANG==="es"?"Léelo más a fondo":"Read it more deeply"]] : [];
+  return moonBox((m.from ? moonName(m.from)+" · " : "")+t(String(m.label||"The Moon")), m.text, m.at ? (LANG==="es"?"Guardado en tu libro · ":"Kept in your book · ")+backupWhen(m.at) : "", more);
 }
+/** Who answered, always said (founder, 2026-12-31): the online Moon, or the one downloaded to this phone. */
+const moonName = from => from==="small" ? (LANG==="es"?"La Luna pequeña, en este celular":"The small Moon, on this phone") : t("The Moon");
 /** Shows the kept answer; `first` (the Moon thinking, Moonlight) goes above it. */
 function moonShow(slot, scene, first){
   const el=moonEl(slot, scene); if(el) el.innerHTML=(first||"")+moonKept(slot, scene);
 }
+const moonAgain={}; // what "Try the Moon again" repeats, for each place an answer shows
+let moonBusy=null;   // one question at a time: {slot, scene, text}
+/* The online Moon didn't answer, but this phone has its own: say who the writer is waiting for. */
+function moonStep(s){
+  if(!moonBusy || moonBusy.text || !s.on || !s.message || !s.local || !["ready","loading","loaded"].includes(s.state)) return;
+  moonShow(moonBusy.slot, moonBusy.scene, moonBox(moonName("small"), t(s.message)+" "+(LANG==="es"?"La Luna pequeña de este celular está leyendo. Tarda un poco más…":"The small Moon on this phone is reading instead. It takes a little longer…")));
+}
 async function askMuse(prompt, label, kind, scene){
-  if(!sampleApi){ return; }
   const slot=moonSlot(kind), book=DB;
+  if(moonBusy) return toast(LANG==="es"?"La Luna todavía está con tu pregunta anterior.":"The Moon is still on your last question.");
+  const ask0=prompt;
+  moonAgain[slot]={scene, go:()=>{ const i=DB.scenes.indexOf(scene); if(scene && i<0) return; kind==="editor"||kind==="deep" ? museEditor(i,kind==="deep") : kind==="cont" ? museContinue(i) : askMuse(ask0,label,kind,scene); }};
+  if(!sampleApi) return showLite(slot, scene);
+  moonBusy={slot, scene, text:""};
   const st = window.MuseNative ? MuseNative.status.state : "loaded";
   moonShow(slot, scene, moonBox(t("The Moon"), t(kind==="deep"?"The Moon is reading slowly. It can take a minute…":st==="loading"&&!MuseNative.status.on?"The Moon is waking up…":"The Moon is thinking…")));
   if(LANG==="es") prompt += "\n\nWrite your whole answer in natural Mexican Spanish.";
@@ -1644,20 +1661,30 @@ async function askMuse(prompt, label, kind, scene){
   const tidy = s => kind==="editor"||kind==="deep" ? s.replace(/\*\*|__/g,"").replace(/^\s*(\*{3,}|-{3,})\s*$/gm,"").replace(/\n{3,}/g,"\n\n").trim() : s;
   try{
     const res = await sampleApi(prompt, { onText:({text})=>{
-      const el=moonEl(slot, scene); if(el) el.innerHTML = moonBox(t(label), tidy(text));
+      if(text && moonBusy) moonBusy.text=text;
+      const el=moonEl(slot, scene); if(el) el.innerHTML = moonBox(moonName(moonFrom())+" · "+t(label), tidy(text));
     }, modelTier:"quick", kind });
     const text = res && !res.lite ? tidy(res.text||"") : "";
     if(!text.trim()) return showLite(slot, scene); // no answer: the last one stays
     if(DB!==book || (scene && !DB.scenes.includes(scene))) return; // the book was replaced or the scene deleted meanwhile
     const home=scene||DB;
-    home.moon=Object.assign({}, home.moon, {[slot]:{label, text, at:new Date().toISOString()}});
+    home.moon=Object.assign({}, home.moon, {[slot]:{label, text, from:moonFrom(), ...(kind==="deep"?{deep:true}:{}), at:new Date().toISOString()}});
     save();
     moonShow(slot, scene);
     if(window.SND) SND.play("muse");
   }catch(e){
     showLite(slot, scene);
-  }
+  }finally{ moonBusy=null; }
 }
+/* An answer that came although the online Moon is off, or just failed, came from the phone's own. */
+function moonFrom(){ const s=window.MuseNative && MuseNative.status; return s && s.local && (!s.on || s.message) ? "small" : "moon"; }
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-moonact]"); if(!b) return;
+  const box=b.closest("[id]").id, slot=box==="museEditorOut"?"editor":box==="museContinueOut"?"cont":box==="museLoglineOut"?"logline":box==="museBeatOut"?"beat":"stuck";
+  if(b.dataset.moonact==="deep") return museEditor(DB.ui.scene||0, true);
+  const again = slot==="stuck" ? DB.scenes[+box.replace(/\D/g,"")] : null;
+  if(b.dataset.moonact==="again" && moonAgain[slot] && (!again || moonAgain[slot].scene===again)) moonAgain[slot].go();
+});
 
 /* ---- Muse-lite: no AI, always there. Guiding questions and prompts, so a
    writer is never left with an empty box while full Muse is missing. ---- */
@@ -1785,12 +1812,15 @@ function showLite(kind, scene){
   else if(kind==="stuck"){ label="Moonlight · 3 directions to try"; text=pickFresh("stuck", LITE_L.stuck,3).map((x,i)=>(i+1)+". "+x).join("\n"); }
   else { label="Moonlight · a way forward"; text=pickFresh("cont", LITE_L.cont,1)[0]; }
   const st = window.MuseNative ? MuseNative.status.state : "";
-  const online = !!(window.MuseNative && MuseNative.status.online);
+  const online = !!(window.MuseNative && MuseNative.status.online), on = !!(window.MuseNative && MuseNative.status.on);
+  // Moonlight always says it is Moonlight, and why the Moon isn't the one answering.
+  const who = LANG==="es" ? (kind==="editor"?"Esto es de Luz de luna, la lunita: una lista para revisar tú. No leyó tu texto. ":"Esto es de Luz de luna, la lunita: ideas ya escritas. No leyó tu texto. ")
+    : (kind==="editor"?"This is from Moonlight, the little moon: a list to check yourself. It hasn't read your text. ":"This is from Moonlight, the little moon: ready-made ideas. It hasn't read your text. ");
   const note = online ? (MuseNative.status.message || "For the Moon's own ideas, turn it on in Settings ⚙.")
     : st==="unsupported" ? "The Moon can't run on this phone right now."
     : st==="downloading" ? "The Moon is still downloading. It will answer here when it's ready."
     : "For the Moon's own ideas, get it in Settings ⚙.";
-  moonShow(kind, scene, moonBox(t(label), text, t(note)));
+  moonShow(kind, scene, moonBox(t(label), text, who+t(note), on && !!sampleApi ? [["again", LANG==="es"?"Preguntarle otra vez a la Luna":"Try the Moon again"]] : []));
 }
 
 /* ---- Muse status card, first-run sheet ---- */
@@ -1801,7 +1831,6 @@ function renderMuseCard(s){
   const txt=document.getElementById("museStateText"), bar=document.getElementById("museBar"),
         fill=document.getElementById("museBarFill"), btns=document.getElementById("museBtns");
   if(!txt) return;
-  const deep=document.getElementById("museDeep"); if(deep) deep.hidden=!s.on;
   // The online Moon: on or off. The phone app also offers a small Moon to download, for no internet.
   const pick=`<div class="btns" style="margin:0"><button class="${s.on?"ghost":"act"}" data-muse="${s.on?"off":"on"}">${esc(t(s.on?"Turn off the Moon":"Turn on the Moon"))}</button></div>`;
   document.getElementById("moonOnline").innerHTML=`<p class="hint" style="margin:0 0 10px">${esc(t(s.on?MOON_ONLINE_ON:MOON_ONLINE_OFF))}</p>${pick}`;
@@ -1842,7 +1871,7 @@ document.getElementById("museCard").addEventListener("click", e=>{
 });
 function initMuseUI(){
   if(!window.MuseNative) { document.getElementById("museCard").hidden=true; return; }
-  MuseNative.onStatus(renderMuseCard);
+  MuseNative.onStatus(renderMuseCard); MuseNative.onStatus(moonStep);
   const intro=document.getElementById("museIntro");
   if(!MuseNative.firstRunSeen && !MuseNative.status.on && !(window.G && G.holdMuseIntro())){
     setTimeout(()=>{ intro.hidden=false; }, 2600);

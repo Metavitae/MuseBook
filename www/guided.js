@@ -362,6 +362,9 @@ function finish(){
     <div class="card"><h3>${L("Read it as a book","Léelo como libro")}</h3>
       <p class="g-sub">${L("See all your chapters in order, the way a reader will.","Mira todos tus capítulos en orden, como los verá un lector.")}</p>
       <div class="btns"><button class="ghost" data-g="read">${L("Read my book","Leer mi libro")}</button></div></div>
+    <div class="card"><h3>${L("Tidy my text","Arreglar mi texto")}</h3>
+      <p class="g-sub">${L("Extra spaces, missing signs and accents, all in one go. You see everything before it changes.","Espacios de más, signos y acentos que faltan, todo de una vez. Ves todo antes de que cambie.")}</p>
+      <div class="btns"><button class="ghost" data-tidy="book">${L("Tidy my book","Arreglar mi libro")}</button></div></div>
     <div class="card"><h3>${L("Make a file of your book","Haz un archivo de tu libro")}</h3>
       <p class="g-sub">${L("Word is for sending to an editor. PDF is for printing. eBook is for reading on a tablet or e-reader. Text is the plainest copy of your words.","Word es para enviar a un editor. PDF es para imprimir. El libro electrónico es para leer en una tableta o lector. Texto es la copia más sencilla de tus palabras.")}</p>
       <div class="btns">

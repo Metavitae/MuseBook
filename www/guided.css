@@ -45,7 +45,7 @@
 .g-status{display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; font-size:13px; color:var(--muted)}
 .g-chip{margin-left:auto; min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-family:var(--font-body); font-weight:600; font-size:13px; cursor:pointer}
 .g-prompt{margin:10px 0 0; font-style:italic; color:var(--accent); font-size:15px}
-:root[data-guided="1"] #draftWrap > .card:first-child, :root[data-guided="1"] .draftbar, :root[data-guided="1"] #museContinue, :root[data-guided="1"] #museContinueOut{display:none}
+:root[data-guided="1"] #draftWrap > .card:first-child, :root[data-guided="1"] .draftbar{display:none}
 :root[data-guided="1"] #draftWrap > .card{background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important}
 :root[data-guided="1"] #draftWrap > .card::before{display:none}
 :root[data-guided="1"] .editor{min-height:52vh}
@@ -227,3 +227,37 @@
 .s-genres .g-chip{margin:0; min-height:44px; border-radius:22px}
 .s-genres [aria-pressed="true"]{background:var(--accent); color:var(--bg)}
 .k-nudge{margin:14px 0 0; padding-inline-start:12px; border-inline-start:3px solid var(--accent); color:var(--text); font-size:15px; line-height:1.45}
+
+/* Tidy my text (tidy.js): signs and spacing, only when asked */
+#tidy .g-sheet{z-index:71; padding-bottom:0}
+#tidy .g-scrim{z-index:70}
+#tidy h2{outline:none}
+#tidy h3{margin:24px 0 4px; font-family:var(--font-body); font-size:16px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--text)}
+.ti-note{margin:4px 0 8px; font-size:15px; line-height:1.45; color:var(--muted)}
+.ti-note .g-link{padding:12px 4px}
+.ti-ok{margin:16px 0 8px; font-size:17px; color:var(--text)}
+.ti-row{display:flex; flex-wrap:wrap; gap:12px; margin:12px 0 4px}
+.ti-row .g-chip{margin:0; min-height:44px; border-radius:22px}
+.ti-row .g-chip[aria-pressed="true"]{background:var(--accent); color:var(--surface)}
+.ti-g{padding:12px 0 8px; border-top:1px solid var(--border)}
+#tidy h3 + .ti-g{border-top:0}
+#tidy label{display:flex; align-items:center; gap:12px; min-height:44px; margin:0; font-family:var(--font-body); font-size:16px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--text); cursor:pointer}
+#tidy input[type="checkbox"]{flex:none; width:24px; height:24px; margin:0; accent-color:var(--accent)}
+.ti-h > span{display:flex; flex:1; justify-content:space-between; gap:12px}
+.ti-h small{font-size:15px; color:var(--muted); white-space:nowrap}
+.ti-ex{display:block; padding-inline-start:36px; font-size:15px; line-height:1.5; overflow-wrap:anywhere}
+.ti-i .ti-ex{padding-inline-start:0; flex:1}
+.ti-was, .ti-now{display:block}
+.ti-was{color:var(--muted)}
+.ti-now b{color:var(--accent)}
+.ti-now i{font-style:normal; color:var(--muted)}
+.ti-all{padding-inline-start:36px}
+.ti-all summary{display:flex; align-items:center; min-height:44px; color:var(--accent); font-size:15px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; list-style:none}
+.ti-all summary::-webkit-details-marker{display:none}
+#tidy .ti-i{align-items:flex-start; padding:10px 0}
+.ti-foot{position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:12px; margin:16px -18px 0; padding:12px 18px 18px; background:var(--surface); border-top:1px solid var(--border)}
+.ti-foot button{flex:1 1 auto; min-height:48px}
+/* one Moon button; what to ask opens under it */
+.moonpick{margin-top:12px}
+.moonpick p{margin:0 0 8px; font-size:15px; color:var(--muted)}
+.musebox .btns{margin-top:10px; white-space:normal}

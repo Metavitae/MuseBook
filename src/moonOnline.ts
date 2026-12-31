@@ -14,9 +14,10 @@ export async function askOnline(
   kind: MoonKind, prompt: string, onText: (soFar: string) => void,
 ): Promise<{ text: string } | { fail: MoonFail }> {
   const stop = new AbortController();
+  let text = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 45_000); }; // 45 s of silence = give up
-  let text = "", finished = false, cut = false;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), text || kind === "deep" ? 45_000 : 20_000); }; // 20 s without a first word (45 s once it's answering, or thinking slowly) = give up, so the next moon can answer
+  let finished = false, cut = false;
   const line = (s: string) => {
     if (!s.startsWith("data:")) return;
     const data = s.slice(5).trim();
