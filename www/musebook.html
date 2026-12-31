@@ -394,7 +394,7 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
   <div class="topbar">
     <button class="iconbtn" id="stagesToggle" aria-expanded="false" aria-controls="nav">☰ <span id="stageLabel">Contract</span></button>
     <h1 class="wordmark">Moon<em>book</em></h1>
-    <button class="gearbtn" id="settingsToggle" title="Settings" aria-label="Settings"><span class="dotmini" id="savedDotMini"></span>&nbsp;⚙</button>
+    <button class="gearbtn" id="settingsToggle" title="Settings" aria-label="Settings"><span class="dotmini" id="savedDotMini"></span>⚙</button>
   </div>
   <nav id="nav">
     <button data-tab="contract" class="active">1 · Contract<span class="nd">What your book is, who it's for, how long</span></button>
@@ -1065,14 +1065,34 @@ const ATMOS={
     const tw=[[30,60,3,0],[84,40,2,1],[250,70,3,2],[330,120,2,.5],[180,30,2,1.5],[360,40,3,2.5],[60,170,2,.8],[310,200,2,1.8]]
       .map(([x,y,r,d])=>`<i class="cl-tw" style="left:${(x/390*100).toFixed(1)}%;top:${y}px;width:${r}px;height:${r}px;animation-delay:${d}s"></i>`).join("");
     return `<div class="cl-stars"></div><div class="motion">${tw}</div>
-      <svg class="cl-ring motion" viewBox="0 0 260 260"><g fill="none" stroke="#d8c27a" stroke-width="1.2"><circle cx="130" cy="130" r="120"/><ellipse cx="130" cy="130" rx="120" ry="44"/><ellipse cx="130" cy="130" rx="44" ry="120"/></g></svg>
+      <svg class="cl-globe" viewBox="-130 -130 260 260"><g transform="rotate(23.4)" fill="none" stroke="#d8c27a" stroke-width="1.2" stroke-linecap="round"><circle r="112"/><path d="M0 -106.5V-126M0 112V126"/><path class="gl-par" stroke-width="1"/><path class="gl-mer"/></g></svg>
       <div class="cl-shoot motion"></div>
       <svg class="cl-moon" viewBox="0 0 46 46"><defs><clipPath id="clmc"><circle cx="23" cy="23" r="17"/></clipPath></defs><circle cx="23" cy="23" r="17" fill="#f3e7bd"/><g clip-path="url(#clmc)"><circle class="shadow" cx="23" cy="23" r="17" fill="#141c4f"/></g><circle cx="23" cy="23" r="17" fill="none" stroke="#d8c27a" stroke-width="1"/></svg>`;
   }
 };
+/* The sky's globe turns like Earth (founder, 2026-12-31): axis leaning 23.4 degrees, west to east,
+   with the equator, the tropics and the polar circles at their real latitudes and a meridian
+   every 30 degrees. Only the near side is drawn. In Calm and under reduced motion it stands still. */
+function spinGlobe(){
+  const svg=document.querySelector("#atmos .cl-globe"); if(!svg) return;
+  const R=112, B=18*Math.PI/180, sb=Math.sin(B), cb=Math.cos(B), rad=Math.PI/180;
+  const line=pts=>{ let d="", pen=false; for(const [la,lo] of pts){
+    const c=Math.cos(la), y=Math.sin(la), z=c*Math.cos(lo);
+    if(y*sb+z*cb<0){ pen=false; continue; }
+    d+=(pen?"L":"M")+(R*c*Math.sin(lo)).toFixed(1)+" "+(-R*(y*cb-z*sb)).toFixed(1); pen=true; } return d; };
+  const ring=la=>Array.from({length:91},(_,i)=>[la*rad,(i*4-180)*rad]), LAT=Array.from({length:31},(_,i)=>(i*6-90)*rad);
+  svg.querySelector(".gl-par").setAttribute("d",[0,23.4,-23.4,66.6,-66.6].map(la=>line(ring(la))).join(""));
+  const mer=svg.querySelector(".gl-mer"), draw=turn=>mer.setAttribute("d",Array.from({length:12},(_,k)=>line(LAT.map(la=>[la,(k*30+turn)*rad]))).join(""));
+  const still=matchMedia("(prefers-reduced-motion: reduce)"); let last=0, turn=10; draw(turn);
+  requestAnimationFrame(function step(t){
+    if(!svg.isConnected) return; // another look was chosen
+    if(t-last>45){ if(last && !still.matches && document.documentElement.dataset.calm!=="1"){ turn=(turn+Math.min(t-last,100)*.006)%360; draw(turn); } last=t; } // one turn a minute
+    requestAnimationFrame(step);
+  });
+}
 function applyMood(m, persist){
   document.documentElement.setAttribute("data-mood", m);
-  const at=document.getElementById("atmos"); if(at) at.innerHTML = ATMOS[m] ? ATMOS[m]() : "";
+  const at=document.getElementById("atmos"); if(at) at.innerHTML = ATMOS[m] ? ATMOS[m]() : ""; if(m==="celestial") spinGlobe();
   document.querySelectorAll(".moodopt").forEach(b=>b.setAttribute("aria-pressed", b.dataset.mood===m?"true":"false"));
   if(window.MuseNative && MuseNative.theme){ const cs=getComputedStyle(document.documentElement); MuseNative.theme(cs.getPropertyValue("--bg").trim(), cs.colorScheme==="dark"); }
   if(persist){ DB.ui.mood=m; try{ localStorage.setItem("musebook_mood", m); }catch(e){} save(); }

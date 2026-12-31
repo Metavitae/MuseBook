@@ -132,7 +132,7 @@
 :root[data-guided="1"] #toast{bottom:104px}
 
 /* "Your chapters": the part you are writing now is outlined and says so */
-.g-nowtag{position:absolute; right:12px; bottom:8px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600}
+.g-nowtag{display:block; margin-top:4px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600}
 .g-row{position:relative}
 /* Buttons that name where they lead can be long: let them wrap */
 .g-keylong{white-space:normal; text-align:left; line-height:1.25; max-width:calc(100% - 64px)}
@@ -261,3 +261,23 @@
 .moonpick{margin-top:12px}
 .moonpick p{margin:0 0 8px; font-size:15px; color:var(--muted)}
 .musebox .btns{margin-top:10px; white-space:normal}
+/* ---------- every screen size (founder, 2026-12-31) ----------
+   Anything to tap is at least 44px high, in all looks; the title bar gives way on narrow phones, so Settings never leaves the screen. */
+:root[data-mood] :is(button.act, button.ghost, button.muse, button.danger, button.mini, .iconbtn, .segmented button, .g-chip, .g-link){min-height:44px}
+:root[data-mood] :is(input:not([type="checkbox"]):not([type="file"]), select){min-height:44px}
+:root[data-mood] .swrow{min-height:44px; margin-top:4px}
+:root[data-mood] .gearbtn{width:44px; height:44px; flex:none}
+:root[data-mood] .edtools button{min-width:44px; height:44px}
+.topbar .wordmark{flex:none; white-space:nowrap}
+.topbar .iconbtn{flex:0 1 auto; min-width:0; white-space:nowrap}
+.topbar #stageLabel{overflow:hidden; text-overflow:ellipsis}
+@media (max-width:400px){
+  :root[data-mood] .topbar .wordmark{font-size:14px; letter-spacing:.04em; padding-inline:12px}
+  :root[data-mood] .topbar .iconbtn{padding-inline:10px; letter-spacing:.02em}
+}
+@media (max-width:340px){
+  :root[data-mood] .topbar .wordmark{font-size:12px; letter-spacing:0; padding-inline:9px}
+  :root[data-mood] .topbar .iconbtn{font-size:12px; padding-inline:8px}
+}
+.gearbtn .dotmini{display:none}
+@media (max-width:400px){ :root[data-mood="noir"] .topbar .wordmark{padding-inline:20px} } /* room for the plate's two screws */

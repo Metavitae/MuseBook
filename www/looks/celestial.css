@@ -32,8 +32,7 @@
   background-size:340px 220px; -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,0) 85%); mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,0) 85%)}
 :root[data-mood="celestial"] .cl-tw{position:absolute; border-radius:50%; background:#fff; box-shadow:0 0 6px 1px rgba(255,255,255,.8); animation:cltwk 3s ease-in-out infinite}
 @keyframes cltwk{0%,100%{opacity:.4} 50%{opacity:1}}
-:root[data-mood="celestial"] .cl-ring{position:absolute; right:-70px; top:-60px; width:220px; height:220px; opacity:.35; animation:clspin 60s linear infinite}
-@keyframes clspin{to{transform:rotate(360deg)}}
+:root[data-mood="celestial"] .cl-globe{position:absolute; right:-62px; top:-48px; width:230px; height:230px; opacity:.4}
 :root[data-mood="celestial"] .cl-shoot{position:absolute; left:30px; top:20px; width:110px; height:2px; border-radius:1px; background:linear-gradient(90deg,rgba(255,255,255,0),#fff); opacity:0; animation:clshoot 11s linear infinite}
 @keyframes clshoot{0%,68%{transform:translate(-30px,60px) rotate(28deg); opacity:0} 70%{opacity:1} 100%{transform:translate(330px,250px) rotate(28deg); opacity:0}}
 :root[data-mood="celestial"] .cl-moon{position:absolute; right:14px; bottom:150px; width:34px; height:34px; opacity:.6}

@@ -255,9 +255,8 @@ function chapters(){
     return `<button class="item g-row ${s.done?"is-done":""} ${!wc(s)?"is-empty":""} ${i===DB.ui.scene?"is-cur":""}" data-g="open" data-i="${i}">
       <span class="item-head"><strong>${esc(label(s))}</strong></span>
       <span class="g-num">${num}</span>
-      <span class="g-rowtxt"><span class="g-rowt">${esc(title(s)||label(s))}</span><span class="g-rows">${fmt(wc(s))} ${L("words","palabras")} · ${st}</span></span>
+      <span class="g-rowtxt"><span class="g-rowt">${esc(title(s)||label(s))}</span><span class="g-rows">${fmt(wc(s))} ${L("words","palabras")} · ${st}</span>${i===DB.ui.scene?`<span class="g-nowtag">${L("Writing now","Escribiendo ahora")}</span>`:""}</span>
       ${s.done?`<span class="g-stamp-mini">${L("DONE","LISTO")}</span>`:""}
-      ${i===DB.ui.scene?`<span class="g-nowtag">${L("Writing now","Escribiendo ahora")}</span>`:""}
     </button>`;
   }).join("");
   const specials=[["dedication",L("Dedication","Dedicatoria")],["prologue",L("Prologue","Prólogo")],["epilogue",L("Epilogue","Epílogo")]].filter(([k])=>!DB.scenes.some(s=>s.kind===k));
