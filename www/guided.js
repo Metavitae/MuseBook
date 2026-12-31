@@ -710,7 +710,10 @@ function renderModeCard(){
 // Leaving the app: remember when, for "Welcome back".
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ DB.ui.lastSeen=new Date().toISOString(); try{ localSave(); }catch(e){} } });
 // While the keyboard is open the bottom step hides, so the page has room.
-window.addEventListener("resize",()=>{ maxH=Math.max(maxH, innerHeight); document.documentElement.dataset.kb = innerHeight < maxH*0.78 ? "1" : ""; });
+// Newer phones lay the keyboard over the page: innerHeight stays the same and only what's visible (visualViewport) shrinks.
+const kbSet=()=>{ const vv=window.visualViewport, h=Math.min(innerHeight, vv?vv.height*(vv.scale||1):innerHeight); maxH=Math.max(maxH, innerHeight);
+  document.documentElement.dataset.kb = h < maxH*0.78 ? "1" : ""; };
+window.addEventListener("resize",kbSet); if(window.visualViewport) visualViewport.addEventListener("resize",kbSet);
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-g]"); if(!b || !b.closest("#guided")) return;
   e.preventDefault(); act(b.dataset.g, b);

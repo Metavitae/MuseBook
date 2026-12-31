@@ -200,6 +200,8 @@
 :root[data-kb="1"] .s-lab, :root[data-kb="1"] .s-h{display:none}
 :root[data-kb="1"] #gAsk{padding:10px 14px}
 :root[data-kb="1"] .s-q{font-size:18px}
+/* room to bring the last line above a keyboard that lies over the page */
+:root.s-on[data-kb="1"] body{padding-bottom:50vh}
 #gAskMore{margin:12px 0 20px; scroll-margin-top:16px}
 .s-after{margin:20px 0 8px}
 /* only the question and the page: the writing tools come back with "Just let me write" */

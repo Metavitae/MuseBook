@@ -188,6 +188,23 @@ function say(n){
   const lb=!r.ok && nagged ? L("Go on anyway","Seguir de todos modos") : last ? L("That's all","Ya está") : L("Next question ›","Siguiente ›");
   if(b.textContent!==lb) b.textContent=lb;
 }
+/** The line being written never hides under the question, nor under the phone's keyboard. */
+let caretT=0;
+function keepCaret(){
+  const top=document.getElementById("gAsk"), ed=document.getElementById("draftArea"), sel=getSelection();
+  if(!top || top.hidden || !top.classList.contains("s-stick") || !ed || document.activeElement!==ed || !sel.rangeCount || !sel.isCollapsed) return;
+  const r=sel.getRangeAt(0); if(!ed.contains(r.startContainer)) return;
+  let c=r.getClientRects()[0];
+  if(!c){ const n=r.startContainer, el=n.nodeType===1 ? (n.childNodes[r.startOffset]||n.lastChild||n) : n.parentNode; c=(el.nodeType===1?el:el.parentNode).getBoundingClientRect();
+    c={top:c.top, bottom:Math.min(c.bottom, c.top+32)}; }
+  const vv=window.visualViewport, floor=(vv?vv.offsetTop+vv.height:innerHeight)-24, roof=top.getBoundingClientRect().bottom+14;
+  if(c.top<roof) scrollBy(0, c.top-roof); else if(c.bottom>floor) scrollBy(0, Math.min(c.bottom-floor, c.top-roof));
+}
+const caretSoon=()=>{ clearTimeout(caretT); caretT=setTimeout(keepCaret,60); };
+document.addEventListener("input",e=>{ if(e.target.id==="draftArea") caretSoon(); });
+document.addEventListener("click",e=>{ if(e.target.closest("#draftArea")) caretSoon(); });
+if(window.visualViewport) visualViewport.addEventListener("resize",caretSoon);
+
 /* ---------- actions ---------- */
 function go(n){ const s=scene(); s.step=n; nagged=false; s.stepW=count(s); save(); draw(true); const t=document.getElementById("gAsk"); (t && !t.hidden ? t : document.getElementById("gAskMore")).scrollIntoView({block:"start"}); }
 // Going on must not close the keyboard while the writer is on the page.
