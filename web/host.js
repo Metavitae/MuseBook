@@ -8,6 +8,7 @@ import { summary } from "./bookText.js";
 import * as Store from "./store.js";
 import * as Backup from "./backup.js";
 import * as Moon from "./moon.js";
+import * as Versions from "./versions.js";
 
 const WHITE = "#f2f4f4";
 const newId = () => "b" + Date.now().toString(36);
@@ -109,6 +110,36 @@ window.__mbHost = function (key, raw) {
   if (m === "noBridge") return;
   handle(p, id, m, a).then((v) => { if (v !== NO_REPLY) reply(true, v); }, (e) => reply(false, String(e?.message ?? e)));
 };
+let others = []; // what "Find my other versions" last found
+async function versionList(found, missed) {
+  const { versions, unread } = await Versions.readVersions(found), locals = [];
+  others = versions;
+  for (const b of lib.books) { const book = await loadBook(b.id); if (book) locals.push({ id: b.id, book }); }
+  return { folder: true, books: Versions.listBooks(versions, locals, Backup.deviceName), unread: unread + missed };
+}
+/** The day of the last writing, for the shelf (src/storage.ts lastWrite). */
+const wroteOn = (b) => /^\d{4}-\d{2}-\d{2}$/.test(b?.stats?.lastWrite || "") ? new Date(b.stats.lastWrite + "T12:00:00").toISOString() : new Date().toISOString();
+/** The web twin of App.tsx useVersion. */
+async function useVersion(n, how, bookId) {
+  const v = others[n];
+  if (!v) throw new Error("not found");
+  await Store.saved();
+  if (how === "replace") {
+    const e = lib.books.find((b) => b.id === bookId), mine = e && await loadBook(e.id);
+    if (!mine) throw new Error("not found");
+    await Backup.keepBefore(mine, e.id);
+    const book = Versions.bringHere(v.book, mine);
+    await Store.queue(() => Store.put("book:" + e.id, book));
+    Object.assign(e, summary(book), { updated: wroteOn(book) });
+  } else {
+    const book = how === "both" ? Versions.besideIt(v.book, v.device, lib.books.map((b) => b.title)) : Versions.bringHere(v.book);
+    let id = newId();
+    while (lib.books.some((b) => b.id === id)) id += "x";
+    await Store.queue(() => Store.put("book:" + id, book));
+    lib.books.push({ id, ...summary(book), updated: wroteOn(book) });
+  }
+  await saveLibrary();
+}
 const NO_REPLY = Symbol("later");
 const fileStore = new Map(); // made files, kept until shared or saved
 
@@ -150,7 +181,25 @@ async function handle(p, id, m, a) {
       if (ok && s.dir) { prefs.backupFolder = { dir: s.dir, place: s.place ?? "" }; savePrefs(); }
       return ok;
     }
-    case "backupDefault": return null;
+    case "backupDefault": {
+      const f = await Backup.pickDefault();
+      if (f) { prefs.backupFolder = f; await savePrefs(); }
+      return f ? f.place : null;
+    }
+    case "versions": {
+      const r = Backup.canFolder ? await Backup.listBackups(lib.books.map((b) => b.id)) : null;
+      return r ? versionList(r.found, r.missed) : { folder: false, pick: true, canFolder: Backup.canFolder };
+    }
+    case "versionsPick": {
+      const l = await Backup.pickFiles(p.frame.contentDocument);
+      return l ? versionList(l, l.filter((f) => !Versions.parseBackupName(f.name)).length) : null;
+    }
+    case "versionCompare": {
+      const v = others[a[0]], mine = await loadBook(String(a[1]));
+      if (!v || !mine) throw new Error("not found");
+      return { ...Versions.compareBooks(mine, v.book), kind: (v.book.contract || {}).kind };
+    }
+    case "versionUse": await useVersion(a[0], a[1], a[2]); return shelfData().books;
     case "backupNow": return Backup.backupNow(a[0]);
     case "backupSame": return Backup.unchanged(a[0]);
     case "backupAuto": return null;

@@ -11,6 +11,7 @@ import { Directory, File } from "expo-file-system";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Device from "expo-device";
 import * as Tester from "./tester";
+import { parseBackupName, type Found } from "./versions";
 import { sig, today, wrap, readable, backupName, deviceMark, folderName, sameName, isOwnFolder } from "./bookText";
 
 export interface BackupState {
@@ -271,6 +272,51 @@ export async function safetyCopy(book: unknown) {
   }
   return "phone";
 }
+
+/** Every file in the backup folders and one level inside them: what "Find my other versions" looks through. */
+export async function listBackups(roots: string[]) {
+  const found: Found[] = [];
+  let opened = 0;
+  const look = (dir: Directory, inside: boolean) => {
+    const names = dir.info().files ?? [];
+    opened++;
+    // Listing the items is slow in Drive, so folders with no backups in them are passed over.
+    if (!inside && !names.some(parseBackupName)) return [];
+    const items = dir.list(), dirs: Directory[] = [];
+    if (items.length !== names.length) throw new Error("folder changed while reading");
+    items.forEach((x, i) => {
+      if (x instanceof Directory) dirs.push(x);
+      else if (parseBackupName(names[i])) found.push({ name: names[i], read: () => x.text() });
+    });
+    return dirs;
+  };
+  const breathe = () => new Promise((r) => setTimeout(r, 0));
+  let missed = 0;
+  for (const root of roots) {
+    let dirs: Directory[] = [];
+    try { dirs = look(new Directory(root), true); } catch { missed++; }
+    for (const d of dirs) {
+      await breathe();
+      try { look(d, false); } catch { missed++; }
+    }
+  }
+  if (!opened) throw new Error("couldn't open the folder");
+  return { found, missed };
+}
+/** Before another version takes a book's place: the one here is kept in the app's private storage
+ *  (that must work, or nothing is replaced) and in the book's folder if it can be. */
+export async function keepBefore(book: unknown, id: string, saved: BackupState | undefined, folder?: string) {
+  const text = wrap(book), stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const uri = SAFETY_DIR + `antes-de-traer-${id}-${stamp}.json`;
+  await FileSystem.makeDirectoryAsync(SAFETY_DIR, { intermediates: true }).catch(() => {});
+  await FileSystem.writeAsStringAsync(uri, text);
+  if ((await FileSystem.readAsStringAsync(uri)) !== text) throw new Error("safety copy didn't read back the same");
+  try {
+    const dir = saved?.dir ?? folder;
+    if (dir && dir !== saved?.root) await writeVerified(new Directory(dir), backupName(book, "before", PHONE, stamp.slice(0, 16)), text);
+  } catch {}
+}
+export const deviceName = PHONE;
 
 /** Opens Android's file picker. Returns the file's text, or null if the writer backed out. */
 export async function pickBackupFile(): Promise<string | null> {

@@ -8,11 +8,12 @@ import { bridgeScript } from "./src/bridge";
 import * as Muse from "./src/muse";
 import * as Backup from "./src/backup";
 import * as Files from "./src/files";
+import * as Versions from "./src/versions";
 import * as Tester from "./src/tester";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Intro } from "./src/Intro";
 import {
-  loadBook, saveBook, saved, loadLibrary, saveLibrary, removeBook, newId, summary,
+  loadBook, saveBook, saved, loadLibrary, saveLibrary, removeBook, newId, summary, lastWrite,
   loadPrefs, savePrefs, shareFile, type Prefs, type Library,
 } from "./src/storage";
 
@@ -144,6 +145,36 @@ export default function App() {
     showPage(id, book);
   }
 
+  const others = useRef<Versions.Version[]>([]); // what "Find my other versions" last found
+  async function localBooks() {
+    const out: Versions.Local[] = [];
+    for (const b of lib.current.books) { const book = await loadBook(b.id); if (book) out.push({ id: b.id, book }); }
+    return out;
+  }
+  /** Another device's version: "replace" the one here (kept first), or a new book: "both" beside it, "add" when it isn't here. */
+  async function useVersion(n: number, how: string, bookId: string | null) {
+    const v = others.current[n];
+    if (!v) throw new Error("not found");
+    await saved();
+    if (how === "replace") {
+      const entry = lib.current.books.find((b) => b.id === bookId), mine = bookId && (await loadBook(bookId));
+      if (!entry || !mine) throw new Error("not found");
+      await Backup.keepBefore(mine, entry.id, entry.backup, prefs.current.backupFolder?.dir);
+      const book = Versions.bringHere(v.book, mine);
+      await saveBook(entry.id, book);
+      if (JSON.stringify(await loadBook(entry.id)) !== JSON.stringify(book)) { await saveBook(entry.id, mine); throw new Error("book didn't save"); }
+      Object.assign(entry, summary(book), { updated: lastWrite(book) ?? new Date().toISOString() });
+    } else {
+      const book = how === "both" ? Versions.besideIt(v.book, v.device, lib.current.books.map((b) => b.title)) : Versions.bringHere(v.book);
+      let newOne = newId();
+      while (lib.current.books.some((b) => b.id === newOne)) newOne += "x";
+      await saveBook(newOne, book);
+      if (JSON.stringify(await loadBook(newOne)) !== JSON.stringify(book)) throw new Error("book didn't save");
+      lib.current.books.push({ id: newOne, ...summary(book), updated: lastWrite(book) ?? new Date().toISOString() });
+    }
+    await saveLibrary(lib.current);
+  }
+
   /** Moonbook Test's state for the page, and whether the backup folder is picked (null in Moonbook). */
   function testerInfo() {
     const t = Tester.pageInfo();
@@ -257,6 +288,26 @@ export default function App() {
             if (lib.current.last === gone.id) lib.current.last = lib.current.books[0]?.id;
             await saveLibrary(lib.current);
           }
+          return reply(id, true, shelfData().books);
+        }
+        case "versions": {
+          const b = lib.current.books;
+          const roots = [prefs.current.backupFolder?.dir, ...b.map((x) => x.backup?.root ?? x.backup?.dir)].filter((x): x is string => !!x);
+          if (!roots.length) return reply(id, true, { folder: false });
+          const { found, missed } = await Backup.listBackups([...new Set(roots)]);
+          const { versions, unread } = await Versions.readVersions(found);
+          others.current = versions;
+          return reply(id, true, { folder: true, books: Versions.listBooks(versions, await localBooks(), Backup.deviceName), unread: unread + missed });
+        }
+        case "versionsPick":
+          return reply(id, true, null); // the phone app looks in the folder
+        case "versionCompare": {
+          const v = others.current[Number(a[0])], mine = await loadBook(String(a[1]));
+          if (!v || !mine) throw new Error("not found");
+          return reply(id, true, { ...Versions.compareBooks(mine, v.book), kind: (v.book.contract ?? {}).kind });
+        }
+        case "versionUse": {
+          await useVersion(Number(a[0]), String(a[1]), a[2] ? String(a[2]) : null);
           return reply(id, true, shelfData().books);
         }
         case "backupChoose": {

@@ -57,6 +57,11 @@ export function bridgeScript(book: any, status: MuseStatus, firstRunSeen: boolea
     newBook: function(){ return call("shelfNew"); },
     toShelf: function(){ return call("shelfShow"); },
     removeBook: function(id){ return call("shelfRemove", [id]); },
+    // "Find my other versions": the backup folder's books from other devices. See src/versions.ts.
+    versions: function(){ return call("versions"); },
+    versionsPick: function(){ return call("versionsPick"); },
+    versionCompare: function(n, id){ return call("versionCompare", [n, id]); },
+    versionUse: function(n, how, id){ return call("versionUse", [n, how, id || null]); },
     introWait: function(){ return call("introWait"); },
     openDrive: function(){ return call("openDrive"); },
     get status(){ return status; },

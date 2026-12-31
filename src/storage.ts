@@ -50,7 +50,7 @@ const bookUri = (id: string) => BOOKS + id + ".json";
 export const newId = () => "b" + Date.now().toString(36);
 
 /** The day the writer last added words, from the book itself (noon, local time). */
-function lastWrite(book: any) {
+export function lastWrite(book: any) {
   const d = String(book?.stats?.lastWrite || "");
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + "T12:00:00").toISOString() : undefined;
 }

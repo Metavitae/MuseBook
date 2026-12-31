@@ -6,6 +6,7 @@
 //    Google Drive…) or a download. Browsers don't let a page write there without a tap, so the
 //    backup happens when the writer taps; the page reminds them when the book changed.
 import { sig, today, wrap, readable, backupName, folderName, sameName, isOwnFolder } from "./bookText.js";
+import { parseBackupName } from "./versions.js";
 import * as Store from "./store.js";
 
 export const canFolder = typeof window.showDirectoryPicker === "function";
@@ -176,6 +177,57 @@ export async function safetyCopy(book) {
     } catch {}
   }
   return "phone";
+}
+
+/** Every file in the backup folders and one level inside them (src/backup.ts). Null: no folder, or no permission. */
+export async function listBackups(ids) {
+  const handles = [];
+  for (const k of ["default", ...ids]) {
+    const h = await Store.get("dir:" + k);
+    if (!h) continue;
+    let same = false;
+    for (const x of handles) if (await x.isSameEntry(h)) same = true;
+    if (!same) handles.push(h);
+  }
+  const found = [], add = (n, x) => { if (parseBackupName(n)) found.push({ name: n, read: async () => (await x.getFile()).text() }); };
+  let opened = 0, missed = 0;
+  for (const h of handles) {
+    try {
+      let p = await h.queryPermission({ mode: "readwrite" });
+      if (p !== "granted") p = await h.requestPermission({ mode: "readwrite" });
+      if (p !== "granted") continue;
+      for await (const [n, x] of h.entries()) {
+        if (x.kind === "file") { add(n, x); continue; }
+        try { for await (const [m, y] of x.entries()) if (y.kind === "file") add(m, y); } catch { missed++; }
+      }
+      opened++;
+    } catch { missed++; }
+  }
+  return opened ? { found, missed } : null;
+}
+/** The main folder, picked from the shelf (no book is open). */
+export async function pickDefault() {
+  if (!canFolder) return null;
+  let h; try { h = await window.showDirectoryPicker({ id: "moonbook", mode: "readwrite" }); } catch { return null; }
+  await Store.put("dir:default", h);
+  return { dir: "folder", place: h.name };
+}
+/** Before another version takes a book's place: the one here stays in this browser. Throws if it can't. */
+export async function keepBefore(book, id) {
+  const key = "safety:" + id + ":" + Date.now();
+  await Store.put(key, wrap(book));
+  if (!(await Store.get(key))) throw new Error("safety copy didn't save");
+}
+export const deviceName = DEVICE;
+/** Several backup files picked by hand, for browsers without folders. */
+export function pickFiles(doc) {
+  return new Promise((res) => {
+    const i = doc.createElement("input");
+    i.type = "file"; i.multiple = true; i.style.display = "none";
+    i.onchange = () => { const l = [...(i.files || [])]; i.remove(); res(l.length ? l.map((f) => ({ name: f.name, read: () => f.text() })) : null); };
+    i.addEventListener("cancel", () => { i.remove(); res(null); });
+    doc.body.appendChild(i); i.click();
+  });
 }
 
 /** The browser's file picker, opened inside the page the tap came from. Text, or null. */

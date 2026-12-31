@@ -102,6 +102,37 @@
   .shelf-more{background:none; border:0; border-left:1px solid var(--border); color:var(--muted); font:inherit; padding:0 14px; min-width:52px; cursor:pointer}
   .shelf-more.armed{color:var(--bad); max-width:130px; font-size:.85rem}
   #shelfNew{width:100%; margin-top:8px}
+  #shelfFind{width:100%; min-height:46px; margin-top:12px}
+  /* Versions from other devices: the same shelf, one screen deeper. */
+  html.on-vers #shelf > :not(#vers){display:none !important}
+  #vers button{min-height:44px}
+  #vers h2{margin:18px 0 12px; font-size:1.5rem; line-height:1.2; outline:none; overflow-wrap:anywhere}
+  #vers p{margin:0 0 12px; font-size:15px; line-height:1.5}
+  #vers .v-note{color:var(--muted); font-size:13.5px}
+  .v-book{margin:0 0 28px}
+  #vers .v-book h3{margin:0 0 10px; font-family:var(--font-display); font-size:1.25rem; line-height:1.2; color:var(--text); text-transform:none; letter-spacing:0; overflow-wrap:anywhere}
+  .v-row{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin:0 0 8px}
+  .v-row p{margin:8px 0 12px !important}
+  .v-here{border-style:dashed}
+  .v-who{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px}
+  .v-new{font-size:12px; font-weight:700; padding:2px 10px; border-radius:99px; border:1px solid var(--good); color:var(--good)}
+  .v-two{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 14px}
+  .v-two > div{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere}
+  .v-key-mine{border-top:4px dashed var(--muted) !important}
+  .v-key-theirs{border-top:4px solid var(--good) !important}
+  .v-acts{display:flex; flex-wrap:wrap; gap:12px; margin:0 0 12px}
+  #vers .v-armed{outline:2px solid var(--bad); outline-offset:2px}
+  #vers details, .v-same{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:10px; margin:0 0 8px; padding:0 14px}
+  #vers summary{padding:14px 0; cursor:pointer}
+  .v-same{padding:14px}
+  .v-part{font-weight:700; overflow-wrap:anywhere}
+  .v-st{display:block; color:var(--muted); font-size:13px}
+  #vers summary .v-st{padding-inline-start:16px}
+  .v-skip{color:var(--muted); font-size:12.5px; text-align:center; margin:10px 0}
+  .v-mine,.v-theirs{border-inline-start:4px dashed var(--muted); padding:4px 0 4px 12px; margin:0 0 12px}
+  .v-theirs{border-inline-start:4px solid var(--good); background:var(--tint-muse); padding-block:8px}
+  .v-side{display:block; font-size:12px; font-weight:700; color:var(--muted)}
+  #vers .v-mine p, #vers .v-theirs p{margin:4px 0 6px; font-family:'Source Serif 4',Georgia,serif; font-size:16px; overflow-wrap:anywhere}
   /* "Kithe presents Moonbook" opening (intro.js): above everything, white like the video's first frame. */
 
   /* ---- Slim top bar + collapsible stage switcher ---- */
@@ -355,6 +386,8 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
   <p class="shelf-sub">Your books</p>
   <div id="shelfList"></div>
   <button class="act" id="shelfNew">+ Start a new book</button>
+  <button class="ghost" id="shelfFind" data-v="look">Find my other versions</button>
+  <div id="vers" class="g-own" hidden></div>
 </div>
 
 <header>
@@ -599,6 +632,7 @@ body:has(#backupWarn:not([hidden])){padding-bottom:150px}
 <script>/*EXPORT*/</script>
 <script>/*KINDS*/</script>
 <script>/*GUIDED*/</script>
+<script>/*VERSIONS*/</script>
 <script>
 /* ============================================================
    DATA
@@ -2186,7 +2220,7 @@ const SHELF=(()=>{
     catch(err){ render(); toast(es()?"No se pudo quitar.":"Couldn't remove it."); }
   });
   document.getElementById("shelfNew").addEventListener("click",()=>{ if(busy) return; busy=true; MuseNative.newBook(); });
-  return {start};
+  return {start, set(b){ books=b; render(); }};
 })();
 // From a book back to the shelf: the last words are saved before the page closes.
 if(window.MuseNative && MuseNative.toShelf){

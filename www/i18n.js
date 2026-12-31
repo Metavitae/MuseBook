@@ -137,6 +137,7 @@ const ES = {
   "Loyalty vs. truth / Grief / Belonging":"Lealtad vs. verdad / Duelo / Pertenencia",
   // Muse
   "The Moon is thinking…":"La Luna está pensando…","The Moon is waking up…":"La Luna se está despertando…",
+  "Find my other versions":"Buscar mis otras versiones",
   "3 tightened loglines":"3 loglines más pulidos","Next beat, suggested":"Siguiente momento sugerido","3 directions to try":"3 caminos para probar","A way forward":"Una forma de seguir",
   "Moonlight · shape your logline":"Luz de luna · arma tu logline","Moonlight · a possible next beat":"Luz de luna · un posible siguiente momento","Moonlight · 3 directions to try":"Luz de luna · 3 caminos para probar","Moonlight · a way forward":"Luz de luna · una forma de seguir","Moonlight · an editor's checklist":"Luz de luna · la lista de un editor","An editor's read":"La lectura de un editor","Write a little more first: the editor needs at least 100 words to read.":"Escribe un poco más primero: el editor necesita al menos 100 palabras para leer.",
   "The Moon can't run on this phone right now.":"La Luna no puede funcionar en este celular ahorita.",
