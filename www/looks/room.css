@@ -123,3 +123,6 @@
 :root[data-mood="room"] #splash h1{font-family:'Newsreader',serif; font-weight:500; color:#2a211a}
 :root[data-mood="room"] #splash h1 em{color:#a5482e; font-style:italic}
 :root[data-mood="room"] .hint{color:#6f5f50}
+/* on the bookshelf screen the name lies on pale linen, not on the walnut header: dark walnut, with a light edge */
+:root[data-mood="room"] #shelf .wordmark{color:#4a2c1a; text-shadow:0 1px 0 rgba(255,255,255,.6)}
+:root[data-mood="room"] #shelf .wordmark em{color:#8a3d22}
