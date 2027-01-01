@@ -271,7 +271,7 @@
   /* Calm: every look keeps its materials, but nothing moves or tilts */
   :root[data-calm="1"] *, :root[data-calm="1"] *::before, :root[data-calm="1"] *::after{animation:none !important; transition:none !important}
   :root[data-calm="1"] #atmos .motion{display:none}
-  @media (prefers-reduced-motion: reduce){ #atmos .motion{display:none} #atmos *, .platen::after{animation:none !important} }
+  @media (prefers-reduced-motion: reduce){ #atmos .motion{display:none} #atmos *, #shelf .cl-moon *, .platen::after{animation:none !important} }
   #atmos{display:none}
   /* Floating label: hold (or hover) any icon key to see its name and what it does */
   #tip{position:fixed; z-index:400; max-width:230px; padding:9px 13px 10px; border-radius:10px; background:var(--surface); color:var(--text);
@@ -1096,6 +1096,9 @@ function spinGlobe(){
 function applyMood(m, persist){
   document.documentElement.setAttribute("data-mood", m);
   const at=document.getElementById("atmos"); if(at) at.innerHTML = ATMOS[m] ? ATMOS[m]() : ""; if(m==="celestial") spinGlobe();
+  // On the shelf the little moon sits beside "Your books" and scrolls with it, so no button ever covers it.
+  document.querySelector("#shelf .cl-moon")?.remove();
+  const moon=at && at.querySelector(".cl-moon"); if(moon && document.documentElement.classList.contains("on-shelf")) document.querySelector("#shelf .shelf-sub").append(moon);
   document.querySelectorAll(".moodopt").forEach(b=>b.setAttribute("aria-pressed", b.dataset.mood===m?"true":"false"));
   if(window.MuseNative && MuseNative.theme){ const cs=getComputedStyle(document.documentElement); MuseNative.theme(cs.getPropertyValue("--bg").trim(), cs.colorScheme==="dark"); }
   if(persist){ DB.ui.mood=m; try{ localStorage.setItem("musebook_mood", m); }catch(e){} save(); }
