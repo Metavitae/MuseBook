@@ -92,11 +92,11 @@
   #shelf[hidden]{display:none}
   #shelf{position:relative; z-index:1; max-width:640px; margin:0 auto; padding:28px 18px 40px}
   html.on-shelf header, html.on-shelf main{display:none}
-  #shelf .wordmark{font-family:var(--font-display); font-size:min(2.2rem, 9.4vw); margin:8px 0 2px; text-align:center}
+  #shelf .wordmark{font-family:var(--font-display); font-size:calc(min(2.2rem, 9.4vw) * var(--fit,1)); margin:8px 0 2px; text-align:center}
   #shelf .shelf-sub{color:var(--muted); text-align:center; margin:0 0 22px}
   .shelf-book{display:flex; align-items:stretch; margin:0 0 12px; background:var(--surface); border:1px solid var(--border); border-left:8px solid var(--spine); border-radius:var(--radius); overflow:hidden}
-  .shelf-open{flex:1; display:flex; flex-direction:column; gap:4px; text-align:left; padding:16px; background:none; border:0; color:var(--text); font:inherit; cursor:pointer}
-  .shelf-title{font-family:var(--font-display); font-size:1.45rem; line-height:1.15}
+  .shelf-open{flex:1; min-width:0; overflow-wrap:break-word; display:flex; flex-direction:column; gap:4px; text-align:left; padding:16px; background:none; border:0; color:var(--text); font:inherit; cursor:pointer}
+  .shelf-title{font-family:var(--font-display); font-size:calc(1.45rem * var(--fit,1)); line-height:1.15; overflow-wrap:normal}
   .shelf-author{color:var(--muted)}
   .shelf-meta{color:var(--muted); font-size:.85rem}
   .shelf-more{background:none; border:0; border-left:1px solid var(--border); color:var(--muted); font:inherit; padding:0 14px; min-width:52px; cursor:pointer}
@@ -2248,6 +2248,21 @@ const SHELF=(()=>{
       </button>
       <button class="shelf-more${armed===b.id?" armed":""}" data-remove="${esc(b.id)}" aria-label="${es()?"Quitar":"Remove"}">${armed===b.id?(es()?"Toca otra vez para quitarlo":"Tap again to remove it"):"✕"}</button>
     </div>`).join("");
+    fit();
+  }
+  // Small phone + big letters: the name shrinks to its plate, and a title to its longest word,
+  // so nothing runs off and the ✕ stays on its card. A word still too long at 60% breaks.
+  function fit(){
+    const shrink=(el,over)=>{
+      el.style.removeProperty("--fit"); el.style.removeProperty("overflow-wrap"); if(!el.clientWidth) return;
+      let k=1; for(let i=0,o;i<6 && k>.6 && (o=over(el))>1;i++) el.style.setProperty("--fit",k=Math.max(.6,k/o*.99));
+      if(over(el)>1) el.style.overflowWrap="anywhere";
+    };
+    shrink(document.querySelector("#shelf .wordmark"),el=>{
+      const cs=getComputedStyle(el), r=document.createRange(); r.selectNodeContents(el);
+      return r.getBoundingClientRect().width/(el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+    });
+    document.querySelectorAll("#shelfList .shelf-title").forEach(t=>shrink(t,el=>el.scrollWidth/el.clientWidth));
   }
   function start(){
     const s=MuseNative.shelf;
@@ -2259,6 +2274,8 @@ const SHELF=(()=>{
     initI18n();
     initMood();
     render();
+    document.fonts.ready.then(fit);
+    if(window.ResizeObserver) new ResizeObserver(fit).observe(document.getElementById("shelfList"));
     INTRO.after(()=>{
       const cs=getComputedStyle(document.documentElement); MuseNative.theme(cs.getPropertyValue("--bg").trim(), cs.colorScheme==="dark");
     });

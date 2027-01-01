@@ -49,7 +49,7 @@
   box-shadow:0 0 0 2px #5a3f14, 0 6px 12px rgba(0,0,0,.55), 0 1px 0 #fff2c0 inset}
 :root[data-mood="celestial"] .wordmark em{color:#2a1d08}
 /* the shelf's big name must fit its plate on a narrow phone */
-:root[data-mood="celestial"] #shelf .wordmark{font-size:min(2.2rem, 7.6vw)}
+:root[data-mood="celestial"] #shelf .wordmark{font-size:calc(min(2.2rem, 7.6vw) * var(--fit,1))}
 
 /* ---- keys: knurled brass instrument knobs ---- */
 :root[data-mood="celestial"] .iconbtn, :root[data-mood="celestial"] .gearbtn,
